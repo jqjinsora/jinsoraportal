@@ -353,9 +353,15 @@
           <span id="current-operator-label" class="font-semibold text-slate-200">未登录</span>
         </div>
 
+        <!-- Cloud Sync Status Pill -->
+        <div id="sync-status-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-[11px] font-semibold text-amber-300" title="Supabase Cloud Sync Status">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="sync-status-text">Cloud: Init</span>
+        </div>
+
         <button id="btn-reset-demo" type="button"
           class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium transition">
-          <span class="zh-text">重置演示</span><span class="en-text"> Reset</span><span class="my-text">ပြန်စရန်</span>
+          <span class="zh-text">重置演示</span><span class="en-text"> Seed/Reset</span><span class="my-text">ပြန်စရန်</span>
         </button>
 
         <button id="btn-logout" type="button"
@@ -769,7 +775,7 @@
         <div class="bg-[#131c2e] rounded-2xl p-5 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <h2 class="text-lg font-extrabold text-white"><span class="zh-text">缺货自动预警中心</span><span class="en-text"> / Low Stock Alerts</span><span class="my-text">လက်ကျန်နည်း သတိပေးစင်တာ</span></h2>
-            <p class="text-xs text-slate-400">jinsora.system@gmail.com</p>
+            <p class="text-xs text-slate-400">jq.jinsora@gmail.com</p>
           </div>
           <button id="btn-copy-restock" type="button"
             class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition shadow-sm whitespace-nowrap">
@@ -1010,6 +1016,11 @@
   </div>
 
   <script>
+    // ==================== SUPABASE REST CONFIG ====================
+    const SUPABASE_URL = 'https://ibzoepdqlgmjrjwqeoop.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_WoGHvO1GG1c7LMTt9duutw_Ls9IXx-9';
+    const SUPABASE_ENABLED = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
     const STORAGE_KEY_ITEMS = 'jinsora_v1_items';
     const STORAGE_KEY_LOGS = 'jinsora_v1_logs';
     const STORAGE_KEY_SESSION = 'jinsora_v1_session';
@@ -1018,14 +1029,12 @@
     const STORAGE_KEY_PENDING = 'jinsora_v1_pending';
     const STORAGE_KEY_DEVICE_ACCOUNTS = 'jinsora_v1_device_accounts';
 
-    const DEFAULT_ADMINS = new Set(['jinsora.system@gmail.com', 'shyhshyue@gmail.com']);
+    // Strict primary admin email (old test emails removed)
+    const PRIMARY_ADMIN_EMAIL = 'jq.jinsora@gmail.com';
+    const DEFAULT_ADMINS = new Set([PRIMARY_ADMIN_EMAIL]);
 
     const DEFAULT_ACL = [
-      { email: 'jinsora.system@gmail.com', name: 'ss test (Admin)', branch: 'HQ Cheras', role: 'Owner/Admin', viewValue: true, viewAudit: true, manageAccess: true },
-      { email: 'shyhshyue@gmail.com', name: 'ss (Admin)', branch: 'HQ Cheras', role: 'Owner/Admin', viewValue: true, viewAudit: true, manageAccess: true },
-      { email: 'lshihtee@gmail.com', name: 'CD', branch: 'HQ Cheras', role: 'CD', viewValue: false, viewAudit: false, manageAccess: false },
-      { email: 'soe483916@gmail.com', name: 'min thet soe', branch: 'HQ Cheras', role: 'Warehouse Staff', viewValue: false, viewAudit: false, manageAccess: false },
-      { email: 'cwz030688@gmail.com', name: 'zhong', branch: 'HQ Cheras', role: 'Warehouse Staff', viewValue: false, viewAudit: false, manageAccess: false }
+      { email: PRIMARY_ADMIN_EMAIL, name: 'JQ (Admin)', branch: 'HQ Cheras', role: 'Owner/Admin', viewValue: true, viewAudit: true, manageAccess: true, status: 'approved' }
     ];
 
     const INITIAL_ITEMS = [
@@ -1280,6 +1289,244 @@
     let txTarget = { code: null, type: 'IN' };
     let minTargetCode = null;
     let lastRegWaText = '';
+    let cloudSyncState = { online: false, label: 'Cloud: Init' };
+
+    function setCloudStatus(online, label, isError = false) {
+      cloudSyncState = { online, label };
+      const badge = document.getElementById('sync-status-badge');
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      if (!badge || !dot || !text) return;
+      text.textContent = label;
+      if (isError) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-[11px] font-semibold text-rose-200';
+      } else if (online) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-semibold text-emerald-200';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-amber-500/40 text-[11px] font-semibold text-amber-300';
+      }
+    }
+
+    async function sbRequest(path, { method = 'GET', body = null, prefer = null } = {}) {
+      if (!SUPABASE_ENABLED) throw new Error('Supabase not configured');
+      const baseUrl = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+      const url = `${baseUrl}/rest/v1/${path.replace(/^\/+/, '')}`;
+      const headers = {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json'
+      };
+      if (prefer) headers.Prefer = prefer;
+      const res = await fetch(url, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : null
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => res.statusText);
+        throw new Error(`Supabase ${res.status}: ${errText}`);
+      }
+      if (res.status === 204) return null;
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function mapAclRowFromDb(row) {
+      return {
+        email: String(row.email || '').toLowerCase(),
+        name: row.name || String(row.email || '').split('@')[0],
+        branch: row.branch || 'HQ Cheras',
+        role: row.role || 'Staff',
+        viewValue: Boolean(row.view_value),
+        viewAudit: Boolean(row.view_audit),
+        manageAccess: Boolean(row.manage_access),
+        status: row.status || 'approved',
+        pwSalt: row.pw_salt || null,
+        pwHash: row.pw_hash || null,
+        submittedAt: row.submitted_at || null
+      };
+    }
+
+    function mapAclRowToDb(entry, extra = {}) {
+      const email = String(entry.email || '').toLowerCase();
+      const cred = creds[email];
+      return {
+        email,
+        name: entry.name || email.split('@')[0],
+        branch: entry.branch || 'HQ Cheras',
+        role: entry.role || 'Staff',
+        view_value: Boolean(entry.viewValue),
+        view_audit: Boolean(entry.viewAudit),
+        manage_access: Boolean(entry.manageAccess),
+        status: extra.status || entry.status || 'approved',
+        pw_salt: extra.pwSalt ?? entry.pwSalt ?? cred?.salt ?? null,
+        pw_hash: extra.pwHash ?? entry.pwHash ?? cred?.hash ?? null,
+        submitted_at: extra.submittedAt ?? entry.submittedAt ?? null
+      };
+    }
+
+    async function upsertAclToCloud(entry, extra = {}) {
+      try {
+        await sbRequest('users_acl?on_conflict=email', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [mapAclRowToDb(entry, extra)]
+        });
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('ACL sync fallback:', err);
+        setCloudStatus(false, 'Cloud: Local Cache', true);
+      }
+    }
+
+    async function deleteAclFromCloud(email) {
+      try {
+        await sbRequest(`users_acl?email=eq.${encodeURIComponent(email.toLowerCase())}`, { method: 'DELETE' });
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('ACL delete fallback:', err);
+        setCloudStatus(false, 'Cloud: Local Cache', true);
+      }
+    }
+
+    async function upsertInventoryItemToCloud(item) {
+      try {
+        await sbRequest('inventory_items?on_conflict=code', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [{
+            code: item.code,
+            desc: item.desc,
+            category: item.category,
+            qty: Number(item.qty || 0),
+            min: Number(item.min || 0),
+            cost: Number(item.cost || 0),
+            updated_at: new Date().toISOString()
+          }]
+        });
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('Inventory sync fallback:', err);
+        setCloudStatus(false, 'Cloud: Local Cache', true);
+      }
+    }
+
+    async function upsertInventoryBatchToCloud(batchItems) {
+      if (!batchItems.length) return;
+      try {
+        const payload = batchItems.map(item => ({
+          code: item.code,
+          desc: item.desc,
+          category: item.category,
+          qty: Number(item.qty || 0),
+          min: Number(item.min || 0),
+          cost: Number(item.cost || 0),
+          updated_at: new Date().toISOString()
+        }));
+        await sbRequest('inventory_items?on_conflict=code', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: payload
+        });
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('Batch inventory sync fallback:', err);
+        setCloudStatus(false, 'Cloud: Local Cache', true);
+      }
+    }
+
+    async function insertLogToCloud(logEntry) {
+      try {
+        await sbRequest('stock_logs', {
+          method: 'POST',
+          prefer: 'return=minimal',
+          body: [{
+            timestamp: logEntry.timestamp,
+            action: logEntry.action,
+            code: logEntry.code,
+            change: logEntry.change,
+            ref: logEntry.ref || '',
+            operator: logEntry.operator,
+            remark: logEntry.remark || ''
+          }]
+        });
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('Log sync fallback:', err);
+        setCloudStatus(false, 'Cloud: Local Cache', true);
+      }
+    }
+
+    async function pullCloudState() {
+      if (!SUPABASE_ENABLED) return;
+      try {
+        const [dbItems, dbLogs, dbUsers] = await Promise.all([
+          sbRequest('inventory_items?select=*&order=code.asc'),
+          sbRequest('stock_logs?select=*&order=id.desc&limit=300'),
+          sbRequest('users_acl?select=*')
+        ]);
+
+        if (Array.isArray(dbItems) && dbItems.length > 0) {
+          items = dbItems.map(r => ({
+            code: r.code,
+            desc: r.desc || r.code,
+            category: r.category || 'Profile',
+            qty: Number(r.qty ?? 0),
+            min: Number(r.min ?? 5),
+            cost: Number(r.cost ?? 0)
+          }));
+        }
+
+        if (Array.isArray(dbLogs)) {
+          logs = dbLogs.map(r => ({
+            timestamp: r.timestamp || '',
+            action: r.action || 'ADJUST',
+            code: r.code || '',
+            change: r.change || '0',
+            ref: r.ref || '',
+            operator: r.operator || 'unknown',
+            remark: r.remark || ''
+          }));
+        }
+
+        if (Array.isArray(dbUsers) && dbUsers.length > 0) {
+          const mapped = dbUsers.map(mapAclRowFromDb);
+          const approved = mapped.filter(u => u.status !== 'pending');
+          const pending = mapped.filter(u => u.status === 'pending');
+
+          if (approved.length > 0) {
+            acl = approved;
+          }
+          pendingRegs = pending.map(u => ({
+            name: u.name,
+            branch: u.branch,
+            role: u.role,
+            email: u.email,
+            salt: u.pwSalt,
+            pwHash: u.pwHash,
+            submittedAt: u.submittedAt || nowISOShort()
+          }));
+
+          mapped.forEach(u => {
+            if (u.pwSalt && u.pwHash) {
+              creds[u.email] = { salt: u.pwSalt, hash: u.pwHash };
+            }
+          });
+        } else {
+          // Seed primary admin row in Supabase if users_acl is empty
+          await upsertAclToCloud(DEFAULT_ACL[0], { status: 'approved' });
+        }
+
+        saveState();
+        setCloudStatus(true, 'Cloud: Synced');
+      } catch (err) {
+        console.warn('Cloud pull failed, using localStorage cache:', err);
+        setCloudStatus(false, 'Cloud: Offline / Cache', true);
+      }
+    }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
@@ -1288,6 +1535,51 @@
       localStorage.setItem(STORAGE_KEY_CREDS, JSON.stringify(creds));
       localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(pendingRegs));
       localStorage.setItem(STORAGE_KEY_DEVICE_ACCOUNTS, JSON.stringify(deviceAccounts));
+    }
+    function saveSession(sess, persist) {
+      session = sess;
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      sessionStorage.removeItem(STORAGE_KEY_SESSION);
+      if (sess) (persist ? localStorage : sessionStorage).setItem(STORAGE_KEY_SESSION, JSON.stringify(sess));
+    }
+    function recordDeviceAccount(email, name) {
+      const norm = email.toLowerCase();
+      deviceAccounts = deviceAccounts.filter(a => a.email.toLowerCase() !== norm);
+      deviceAccounts.unshift({ email: norm, name: name || norm.split('@')[0], lastAt: nowISOShort() });
+      if (deviceAccounts.length > 5) deviceAccounts = deviceAccounts.slice(0, 5);
+      saveState();
+    }
+
+    async function hashPassword(password, salt) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}::${password}`));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function seedDefaultAdminCreds() {
+      // Do not hardcode passwords for primary admin; activation sets pw_salt & pw_hash
+      saveState();
+    }
+
+    function isDefaultAdmin(email) { return Boolean(email && DEFAULT_ADMINS.has(email.toLowerCase())); }
+    function getAclEntry(email) { return email ? acl.find(e => e.email.toLowerCase() === email.toLowerCase()) || null : null; }
+    function getPermissions() {
+      if (isGuest || !session?.email) return { isAdmin: false, viewValue: false, viewAudit: false, manageAccess: false };
+      const email = session.email.toLowerCase();
+      const e = getAclEntry(email);
+      const isAdmin = (
+        email === PRIMARY_ADMIN_EMAIL ||
+        (e && (e.role === 'Owner/Admin' || Boolean(e.manageAccess)))
+      );
+      if (isAdmin) {
+        return {
+          isAdmin: true,
+          viewValue: e ? Boolean(e.viewValue) || email === PRIMARY_ADMIN_EMAIL : true,
+          viewAudit: e ? Boolean(e.viewAudit) || email === PRIMARY_ADMIN_EMAIL : true,
+          manageAccess: true
+        };
+      }
+      return e
+        ? { isAdmin: false, viewValue: !!e.viewValue, viewAudit: !!e.viewAudit, manageAccess: !!e.manageAccess }
+        : { isAdmin: false, viewValue: false, viewAudit: false, manageAccess: false };
     }
     function saveSession(sess, persist) {
       session = sess;
@@ -1418,10 +1710,66 @@
       if (!entry) { err.textContent = 'Only whitelisted emails may activate.'; err.classList.remove('hidden'); return; }
       if (creds[email]) { err.textContent = 'Already activated. Please log in.'; err.classList.remove('hidden'); return; }
       const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-      creds[email] = { salt, hash: await hashPassword(pw, salt) }; saveState();
+      const hash = await hashPassword(pw, salt);
+      creds[email] = { salt, hash };
+      entry.pwSalt = salt;
+      entry.pwHash = hash;
+      entry.status = 'approved';
+      saveState();
+      await upsertAclToCloud(entry, { status: 'approved', pwSalt: salt, pwHash: hash });
       isGuest = false; recordDeviceAccount(email, entry.name);
       saveSession({ email, name: entry.name, branch: entry.branch || 'HQ Cheras', role: entry.role || 'Staff', loggedAt: nowISOShort() }, true);
       err.classList.add('hidden'); activeView = 'hub'; updateAuthAndView(); showToast('Activated', email, 'success');
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const branch = document.getElementById('reg-branch').value;
+      const role = document.getElementById('reg-role').value;
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const pw = document.getElementById('reg-password').value;
+      const err = document.getElementById('register-error');
+      if (!branch) { err.textContent = 'Please select a branch.'; err.classList.remove('hidden'); return; }
+      if (getAclEntry(email) || pendingRegs.some(r => r.email.toLowerCase() === email)) { err.textContent = 'Email already exists or pending approval.'; err.classList.remove('hidden'); return; }
+      const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+      const pwHash = await hashPassword(pw, salt);
+      const submittedAt = nowISOShort();
+      const pendingObj = { name, branch, role, email, salt, pwHash, submittedAt };
+      pendingRegs.unshift(pendingObj);
+      saveState();
+      await upsertAclToCloud(
+        { email, name, branch, role, viewValue: false, viewAudit: false, manageAccess: false },
+        { status: 'pending', pwSalt: salt, pwHash, submittedAt }
+      );
+      err.classList.add('hidden'); e.target.reset();
+      lastRegWaText = `【JINSORA Portal 注册审批】\n姓名: ${name}\n分店: ${branch}\n职位: ${role}\n邮箱: ${email}\n时间: ${submittedAt}`;
+      document.getElementById('register-wa-summary').textContent = `${name} (${branch} · ${role} · ${email})`;
+      document.getElementById('register-wa-link').href = `https://wa.me/?text=${encodeURIComponent(lastRegWaText)}`;
+      document.getElementById('register-wa-box').classList.remove('hidden');
+      showToast('Submitted', 'Pending boss/secretary approval.', 'info');
+    });
+
+    document.getElementById('btn-copy-reg-wa').addEventListener('click', () => {
+      if (lastRegWaText) copyTextFallback(lastRegWaText, 'Copied', 'WhatsApp message copied.');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      isGuest = false; saveSession(null, false); activeView = 'hub';
+      document.getElementById('login-password').value = ''; updateAuthAndView();
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+      if (!getPermissions().isAdmin) return;
+      if (items.length > 0) {
+        showToast('Seed Skipped', 'inventory_items is not empty; avoiding overwrite.', 'info');
+        return;
+      }
+      items = structuredClone(INITIAL_ITEMS);
+      saveState();
+      await upsertInventoryBatchToCloud(items);
+      renderAllStock();
+      showToast('Demo Seeded', 'Seeded 20 sample SKUs into empty inventory.', 'success');
     });
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
@@ -1737,22 +2085,16 @@
       const tbody = document.getElementById('logs-tbody'), empty = document.getElementById('logs-empty');
       if (!logs.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
-      tbody.innerHTML = logs.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-mono text-xs text-slate-400 whitespace-nowrap">${l.timestamp}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300">${l.action}</span></td><td class="px-4 py-3 font-mono text-xs font-bold text-white whitespace-nowrap">${l.code}</td><td class="px-4 py-3 font-mono text-xs font-bold ${l.change.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">${l.change}</td><td class="px-4 py-3 font-mono text-xs text-slate-300 whitespace-nowrap">${l.ref || '-'}</td><td class="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">${l.operator}</td><td class="px-4 py-3 text-xs text-slate-400">${l.remark || '-'}</td></tr>`).join('');
-    }
-
-    function renderAccessTable() {
-      if (!getPermissions().manageAccess) return;
-      const tbody = document.getElementById('access-tbody'), flags = ['viewValue', 'viewAudit', 'manageAccess'];
-      tbody.innerHTML = acl.map((entry, idx) => {
-        const adminLock = isDefaultAdmin(entry.email), activated = Boolean(creds[entry.email.toLowerCase()]);
-        return `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3"><div class="font-mono text-xs font-bold text-white">${entry.email}</div><div class="text-[11px] text-slate-400">${entry.name || '-'}</div></td><td class="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">${entry.branch || 'HQ Cheras'} · ${entry.role || 'Staff'}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${activated ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${activated ? 'Active' : 'Pending'}</span></td>${flags.map(f => `<td class="px-4 py-3 text-center"><input type="checkbox" data-acl-idx="${idx}" data-flag="${f}" ${entry[f] ? 'checked' : ''} ${adminLock ? 'disabled' : ''} class="w-4 h-4 accent-amber-500 cursor-pointer" /></td>`).join('')}<td class="px-4 py-3 text-right">${adminLock ? '<span class="text-[11px] text-slate-500">Admin</span>' : `<button type="button" data-remove-wl="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Remove</button>`}</td></tr>`;
-      }).join('');
-      tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', () => {
+      tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', async () => {
         const i = Number(cb.dataset.aclIdx), flag = cb.dataset.flag;
-        acl[i][flag] = cb.checked; saveState(); renderAccessTable(); showToast('Updated', `${acl[i].email} · ${flag}`, 'info');
+        acl[i][flag] = cb.checked; saveState(); renderAccessTable();
+        await upsertAclToCloud(acl[i], { status: 'approved' });
+        showToast('Updated', `${acl[i].email} · ${flag}`, 'info');
       }));
-      tbody.querySelectorAll('[data-remove-wl]').forEach(btn => btn.addEventListener('click', () => {
+      tbody.querySelectorAll('[data-remove-wl]').forEach(btn => btn.addEventListener('click', async () => {
+        const removed = acl[Number(btn.dataset.removeWl)];
         acl.splice(Number(btn.dataset.removeWl), 1); saveState(); renderAccessTable();
+        if (removed?.email) await deleteAclFromCloud(removed.email);
       }));
     }
 
@@ -1763,55 +2105,95 @@
       if (!pendingRegs.length) { pt.innerHTML = ''; pe.classList.remove('hidden'); } else {
         pe.classList.add('hidden');
         pt.innerHTML = pendingRegs.map((r, i) => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-mono text-xs text-slate-400">${r.submittedAt}</td><td class="px-4 py-3 font-bold text-white">${r.name}</td><td class="px-4 py-3 text-slate-300">${r.branch}</td><td class="px-4 py-3 text-sky-300 font-bold">${r.role}</td><td class="px-4 py-3 font-mono text-xs text-slate-300">${r.email}</td><td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap"><button type="button" data-approve-idx="${i}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Approve</button><button type="button" data-reject-idx="${i}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Reject</button></td></tr>`).join('');
-        pt.querySelectorAll('[data-approve-idx]').forEach(btn => btn.addEventListener('click', () => {
+        pt.querySelectorAll('[data-approve-idx]').forEach(btn => btn.addEventListener('click', async () => {
           const i = Number(btn.dataset.approveIdx), r = pendingRegs[i];
-          acl.push({ email: r.email, name: r.name, branch: r.branch, role: r.role, viewValue: false, viewAudit: false, manageAccess: false });
-          creds[r.email.toLowerCase()] = { salt: r.salt, hash: r.pwHash };
-          pendingRegs.splice(i, 1); saveState(); renderApprovals(); showToast('Approved', r.email, 'success');
+          const approvedEntry = { email: r.email, name: r.name, branch: r.branch, role: r.role, viewValue: false, viewAudit: false, manageAccess: false, status: 'approved', pwSalt: r.salt, pwHash: r.pwHash };
+          acl.push(approvedEntry);
+          if (r.salt && r.pwHash) creds[r.email.toLowerCase()] = { salt: r.salt, hash: r.pwHash };
+          pendingRegs.splice(i, 1); saveState(); renderApprovals();
+          await upsertAclToCloud(approvedEntry, { status: 'approved', pwSalt: r.salt, pwHash: r.pwHash });
+          showToast('Approved', r.email, 'success');
         }));
-        pt.querySelectorAll('[data-reject-idx]').forEach(btn => btn.addEventListener('click', () => {
-          pendingRegs.splice(Number(btn.dataset.rejectIdx), 1); saveState(); renderApprovals(); showToast('Rejected', 'Removed from queue.', 'info');
+        pt.querySelectorAll('[data-reject-idx]').forEach(btn => btn.addEventListener('click', async () => {
+          const i = Number(btn.dataset.rejectIdx), r = pendingRegs[i];
+          pendingRegs.splice(i, 1); saveState(); renderApprovals();
+          if (r?.email) await deleteAclFromCloud(r.email);
+          showToast('Rejected', 'Removed from queue.', 'info');
         }));
       }
       document.getElementById('approved-count-label').textContent = acl.length;
       document.getElementById('approved-tbody').innerHTML = acl.map(u => `<tr><td class="px-4 py-2.5 font-semibold text-white">${u.name}</td><td class="px-4 py-2.5 text-slate-300">${u.branch || 'HQ Cheras'}</td><td class="px-4 py-2.5 text-slate-300">${u.role || 'Staff'}</td><td class="px-4 py-2.5 font-mono text-xs text-slate-400">${u.email}</td></tr>`).join('');
     }
-
-    function renderAllStock() { renderKPIs(); renderCategoryPills(); renderInventory(); renderAlerts(); renderLogs(); renderAccessTable(); }
-
-    // ==================== MODALS ====================
-    function openTxModal(code, type) {
-      const item = items.find(i => i.code === code); if (!item) return;
-      txTarget = { code, type };
-      document.getElementById('tx-modal-header').className = type === 'IN' ? 'px-5 py-4 text-white flex items-center justify-between bg-emerald-600' : 'px-5 py-4 text-white flex items-center justify-between bg-slate-800';
-      document.getElementById('tx-modal-title').textContent = type === 'IN' ? '+ Stock IN' : '- Stock OUT';
-      document.getElementById('tx-submit-btn').className = type === 'IN' ? 'flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold' : 'flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold';
-      document.getElementById('tx-modal-code').textContent = item.code;
-      document.getElementById('tx-modal-desc').textContent = item.desc;
-      document.getElementById('tx-modal-current').textContent = item.qty;
-      document.getElementById('tx-qty').value = 1; document.getElementById('tx-ref').value = ''; document.getElementById('tx-remark').value = '';
-      document.getElementById('tx-modal').classList.remove('hidden');
-    }
-    function openMinModal(code) {
-      const item = items.find(i => i.code === code); if (!item) return;
-      minTargetCode = code; document.getElementById('min-modal-code').textContent = item.code;
-      document.getElementById('min-qty-input').value = item.min;
-      document.getElementById('min-modal').classList.remove('hidden');
-    }
-
-    document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.closeModal).classList.add('hidden')));
-    document.querySelectorAll('[data-quick-qty]').forEach(b => b.addEventListener('click', () => {
-      const inp = document.getElementById('tx-qty'); inp.value = Math.max(1, Number(inp.value || 0) + Number(b.dataset.quickQty));
-    }));
-
-    document.getElementById('tx-form').addEventListener('submit', (e) => {
+    document.getElementById('tx-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const item = items.find(i => i.code === txTarget.code); if (!item) return;
       const qty = Math.max(1, Number(document.getElementById('tx-qty').value || 1));
       item.qty = txTarget.type === 'IN' ? item.qty + qty : Math.max(0, item.qty - qty);
-      logs.unshift({ timestamp: nowISOShort(), action: txTarget.type, code: item.code, change: txTarget.type === 'IN' ? `+${qty}` : `-${qty}`, ref: document.getElementById('tx-ref').value.trim(), operator: session?.email || 'unknown', remark: document.getElementById('tx-remark').value.trim() });
+      const logEntry = { timestamp: nowISOShort(), action: txTarget.type, code: item.code, change: txTarget.type === 'IN' ? `+${qty}` : `-${qty}`, ref: document.getElementById('tx-ref').value.trim(), operator: session?.email || 'unknown', remark: document.getElementById('tx-remark').value.trim() };
+      logs.unshift(logEntry);
       saveState(); document.getElementById('tx-modal').classList.add('hidden'); renderAllStock();
+      await Promise.all([upsertInventoryItemToCloud(item), insertLogToCloud(logEntry)]);
       showToast(item.qty <= item.min ? 'LOW STOCK ALERT' : 'Updated', `${item.code}: Qty ${item.qty}`, item.qty <= item.min ? 'alert' : 'success');
+    });
+
+    document.getElementById('min-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const item = items.find(i => i.code === minTargetCode); if (!item) return;
+      item.min = Math.max(0, Number(document.getElementById('min-qty-input').value || 0));
+      saveState(); document.getElementById('min-modal').classList.add('hidden'); renderAllStock();
+      await upsertInventoryItemToCloud(item);
+      showToast('Min Stock Updated', `${item.code}: Min ${item.min}`, 'info');
+    });
+
+    document.getElementById('btn-open-add-item').addEventListener('click', () => document.getElementById('add-item-modal').classList.remove('hidden'));
+    document.getElementById('add-item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('new-code').value.trim().toUpperCase();
+      if (items.some(i => i.code === code)) { showToast('Exists', `${code} already exists.`, 'alert'); return; }
+      const newItem = { code, desc: document.getElementById('new-desc').value.trim(), category: document.getElementById('new-cat').value, cost: Math.max(0, Number(document.getElementById('new-cost').value || 0)), qty: Math.max(0, Number(document.getElementById('new-qty').value || 0)), min: Math.max(0, Number(document.getElementById('new-min').value || 0)) };
+      items.unshift(newItem);
+      saveState(); e.target.reset(); document.getElementById('add-item-modal').classList.add('hidden'); renderAllStock();
+      await upsertInventoryItemToCloud(newItem);
+      showToast('SKU Added', code, 'success');
+    });
+
+    document.getElementById('btn-open-import').addEventListener('click', () => document.getElementById('import-modal').classList.remove('hidden'));
+    document.getElementById('import-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('import-textarea').value.trim();
+      if (!raw) return;
+      let added = 0, updated = 0;
+      const touched = [];
+      raw.split(/\r?\n/).forEach(line => {
+        const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (parts.length < 2) return;
+        const code = parts[0].trim().toUpperCase();
+        if (!code || code === 'CODE' || code === 'STOCK CODE') return;
+        const desc = (parts[1] || code).trim();
+        const category = (parts[2] || 'Profile').trim();
+        const qty = Math.max(0, Number(parts[3] || 0));
+        const min = Math.max(0, Number(parts[4] || 5));
+        const cost = Math.max(0, Number(parts[5] || 0));
+        const ex = items.find(i => i.code === code);
+        if (ex) { ex.desc = desc; ex.category = category; ex.qty = qty; ex.min = min; ex.cost = cost; updated++; touched.push(ex); }
+        else { const created = { code, desc, category, qty, min, cost }; items.push(created); added++; touched.push(created); }
+      });
+      saveState(); document.getElementById('import-modal').classList.add('hidden'); document.getElementById('import-textarea').value = '';
+      renderAllStock();
+      await upsertInventoryBatchToCloud(touched);
+      showToast('Import Complete', `Added ${added}, updated ${updated} SKUs.`, 'success');
+    });
+
+    document.getElementById('add-whitelist-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('wl-email').value.trim().toLowerCase();
+      const name = document.getElementById('wl-name').value.trim() || email.split('@')[0];
+      if (acl.some(x => x.email.toLowerCase() === email)) return;
+      const entry = { email, name, branch: 'HQ Cheras', role: 'Staff', viewValue: false, viewAudit: false, manageAccess: false, status: 'approved' };
+      acl.push(entry);
+      saveState(); e.target.reset(); renderAccessTable();
+      await upsertAclToCloud(entry, { status: 'approved' });
+      showToast('Added', email, 'success');
     });
 
     document.getElementById('min-form').addEventListener('submit', (e) => {
@@ -1894,6 +2276,7 @@
 
     (async function boot() {
       await seedDefaultAdminCreds();
+      await pullCloudState();
       renderDeviceAccounts();
       updateAuthAndView();
     })();
