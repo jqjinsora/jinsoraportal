@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JINSORA Portal V1.2 · Executive Hub, Profile Checker &amp; Smart Stock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Light-mode lock for crisp white form inputs inside the dark slate portal */
+    :root, html, body {
+      color-scheme: light;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 10% 8%, rgba(245, 158, 11, 0.08), transparent 34%),
+        radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.07), transparent 32%);
+      color: #f8fafc;
+      margin: 0;
+    }
+
+    /* Explicitly lock every input/select/textarea to readable light surface with gold accent */
+    input:not([type="checkbox"]), select, textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: rgba(245, 158, 11, 0.5) !important;
+    }
+    input:not([type="checkbox"])::placeholder, textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+    input:not([type="checkbox"]):focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+    }
+
+    /* Portal Hub dedicated solid gold search bar */
+    #hub-global-search {
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 50%, #f59e0b 100%) !important;
+      color: #020617 !important;
+      border-color: #fcd34d !important;
+    }
+    #hub-global-search::placeholder {
+      color: rgba(15, 23, 42, 0.68) !important;
+    }
+    #hub-global-search:focus {
+      border-color: #fef3c7 !important;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35) !important;
+    }
+
+    /* 4-Language visibility helpers: 中+EN / 中文 / EN / မြန်မာ */
+    [data-lang-mode="zh"] .en-text,
+    [data-lang-mode="zh"] .my-text { display: none !important; }
+    [data-lang-mode="en"] .zh-text,
+    [data-lang-mode="en"] .my-text { display: none !important; }
+    [data-lang-mode="my"] .zh-text,
+    [data-lang-mode="my"] .en-text { display: none !important; }
+    [data-lang-mode="bilingual"] .my-text { display: none !important; }
+
+    @keyframes pulseBadge {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.06); }
+    }
+    .pulse-alert { animation: pulseBadge 1.8s ease-in-out infinite; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: fadeSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col" data-lang-mode="bilingual">
+
+  <!-- ==================== TOAST NOTIFICATION STACK ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== PART 0: PRIVACY-FIRST LOGIN, GUEST TRACKING & REGISTRATION ==================== -->
+  <div id="login-overlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="animate-pop w-full max-w-lg bg-[#131c2e] rounded-3xl shadow-2xl border border-amber-500/30 overflow-hidden my-auto">
+      <!-- Header -->
+      <div class="bg-[#0b1120] border-b border-slate-800 px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
+            JS
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-wide text-white">JINSORA PORTAL</h1>
+            <p class="text-[11px] text-amber-400/90 font-semibold">
+              <span class="zh-text">统一企业门户 · V1.2</span>
+              <span class="en-text">Unified Gateway · V1.2</span>
+              <span class="my-text">ကုမ္ပဏီစီမံခန့်ခွဲမှု ပေါ်တယ် · V1.2</span>
+            </p>
+          </div>
+        </div>
+        <!-- 4-Language Switcher -->
+        <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[11px]">
+          <button type="button" data-lang="bilingual" class="lang-btn px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950">中+EN</button>
+          <button type="button" data-lang="zh" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">中文</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">EN</button>
+          <button type="button" data-lang="my" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">မြန်မာ</button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Prominent Continue as Guest Tracking Button -->
+        <button id="btn-continue-guest" type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-100 flex items-center justify-between transition shadow-sm">
+          <span class="flex items-center gap-2.5 text-sm font-extrabold">
+            <span>🔎</span>
+            <span>
+              <span class="zh-text">访客追踪订单</span>
+              <span class="en-text"> / Continue as Guest</span>
+              <span class="my-text">ဧည့်သည်အဖြစ် အော်ဒါရှာဖွေရန်</span>
+            </span>
+          </span>
+          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-200">Tracking →</span>
+        </button>
+
+        <div class="flex items-center gap-3 text-[11px] text-slate-500 uppercase tracking-wider">
+          <div class="flex-1 h-px bg-slate-800"></div>
+          <span>
+            <span class="zh-text">员工 / 经销商登录</span>
+            <span class="en-text"> / Staff &amp; Dealer</span>
+            <span class="my-text">ဝန်ထမ်းနှင့် ကိုယ်စားလှယ် ဝင်ရောက်ရန်</span>
+          </span>
+          <div class="flex-1 h-px bg-slate-800"></div>
+        </div>
+
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 bg-[#0b1120] p-1 rounded-xl border border-slate-800">
+          <button id="auth-tab-login" type="button" class="py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition">
+            <span class="zh-text">登录</span><span class="en-text"> Login</span><span class="my-text">ဝင်ရန်</span>
+          </button>
+          <button id="auth-tab-activate" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            <span class="zh-text">激活</span><span class="en-text"> Activate</span><span class="my-text">အသက်သွင်း</span>
+          </button>
+          <button id="auth-tab-register" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            <span class="zh-text">申请注册</span><span class="en-text"> Register</span><span class="my-text">စာရင်းသွင်း</span>
+          </button>
+        </div>
+
+        <!-- Private Device-Only Recent Accounts (No global whitelist!) -->
+        <div id="device-accounts-section" class="hidden">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">
+              <span class="zh-text">此设备曾登录账号</span>
+              <span class="en-text"> / Recent on This Device</span>
+              <span class="my-text">ဤစက်တွင် ဝင်ဖူးသောအကောင့်</span>
+            </p>
+            <button id="btn-clear-device-accounts" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">
+              <span class="zh-text">全部清除</span><span class="en-text"> / Clear</span><span class="my-text">ဖျက်ရန်</span>
+            </button>
+          </div>
+          <div id="device-accounts-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Mode A: Login Form -->
+        <form id="login-form" class="space-y-3">
+          <div>
+            <label for="login-email" class="block text-xs font-semibold text-slate-300 mb-1">
+              <span class="zh-text">邮箱</span><span class="en-text"> / Email</span><span class="my-text">အီးမေးလ်</span>
+            </label>
+            <input id="login-email" type="email" required placeholder="name@company.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-semibold text-slate-300 mb-1">
+              <span class="zh-text">密码</span><span class="en-text"> / Password</span><span class="my-text">စကားဝှက်</span>
+            </label>
+            <input id="login-password" type="password" required placeholder="••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 font-medium cursor-pointer select-none pt-0.5">
+            <input id="keep-signed-in" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+            <span>
+              <span class="zh-text">保持登录状态</span>
+              <span class="en-text"> / Keep me signed in</span>
+              <span class="my-text">အကောင့်ဝင်ထားမှုကို မှတ်သားရန်</span>
+            </span>
+          </label>
+          <p id="login-error" class="hidden text-xs text-rose-400 font-semibold"></p>
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition shadow-sm">
+            <span class="zh-text">登录门户</span><span class="en-text"> / Sign In</span><span class="my-text">ပေါ်တယ်သို့ ဝင်ရောက်ရန်</span>
+          </button>
+        </form>
+
+        <!-- Mode B: Whitelist Activation Form -->
+        <form id="activate-form" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200">
+            <span class="zh-text">仅限已在白名单内的账号首次设置密码激活。</span>
+            <span class="en-text"> Only whitelisted emails can activate.</span>
+            <span class="my-text">ခွင့်ပြုထားသော အီးမေးလ်များသာ စကားဝှက်အသစ် သတ်မှတ်နိုင်သည်။</span>
+          </div>
+          <div>
+            <label for="activate-email" class="block text-xs font-semibold text-slate-300 mb-1">
+              <span class="zh-text">授权邮箱</span><span class="en-text"> / Authorized Email</span><span class="my-text">ခွင့်ပြုအီးမေးလ်</span>
+            </label>
+            <input id="activate-email" type="email" required placeholder="e.g. lshihtee@gmail.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="activate-password" class="block text-xs font-semibold text-slate-300 mb-1">
+              <span class="zh-text">设置初始密码 (≥6位)</span><span class="en-text"> / Set Password</span><span class="my-text">စကားဝှက်သတ်မှတ်ပါ (၆ လုံးအထက်)</span>
+            </label>
+            <input id="activate-password" type="password" minlength="6" required placeholder="••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+          </div>
+          <p id="activate-error" class="hidden text-xs text-rose-400 font-semibold"></p>
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition shadow-sm">
+            <span class="zh-text">激活并进入</span><span class="en-text"> / Activate &amp; Enter</span><span class="my-text">အသက်သွင်းပြီး ဝင်ရောက်ရန်</span>
+          </button>
+        </form>
+
+        <!-- Mode C: Registration Request Form (STRICT Branch Dropdown) -->
+        <form id="register-form" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200">
+            <span class="zh-text">提交后需老板/秘书审批，批准后方可登录。</span>
+            <span class="en-text"> Admin approval required before sign in.</span>
+            <span class="my-text">အကောင့်ဝင်ခွင့်မရမီ အုပ်ချုပ်သူမှ အတည်ပြုရန် လိုအပ်သည်။</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reg-name" class="block text-xs font-semibold text-slate-300 mb-1">
+                <span class="zh-text">姓名</span><span class="en-text"> / Name</span><span class="my-text">အမည်</span> *
+              </label>
+              <input id="reg-name" type="text" required placeholder="e.g. Alex Tan"
+                class="w-full px-3 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+            </div>
+            <div>
+              <label for="reg-branch" class="block text-xs font-semibold text-slate-300 mb-1">
+                <span class="zh-text">分店 (必选)</span><span class="en-text"> / Branch</span><span class="my-text">ဌာနခွဲ (ရွေးပါ)</span> *
+              </label>
+              <select id="reg-branch" required
+                class="w-full px-3 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm focus:ring-amber-400">
+                <option value="" disabled selected>-- Select Branch --</option>
+                <option value="HQ Cheras">HQ Cheras</option>
+                <option value="Puchong">Puchong</option>
+                <option value="Penang">Penang</option>
+                <option value="JB">JB</option>
+                <option value="Dealer / External">Dealer / External</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reg-role" class="block text-xs font-semibold text-slate-300 mb-1">
+                <span class="zh-text">职位</span><span class="en-text"> / Position</span><span class="my-text">ရာထူး</span> *
+              </label>
+              <select id="reg-role" required
+                class="w-full px-3 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm focus:ring-amber-400">
+                <option value="Salesman">Salesman (业务员)</option>
+                <option value="Dealer">Dealer (经销商)</option>
+                <option value="CD">CD (审核确认)</option>
+                <option value="Warehouse Staff">Warehouse Staff (仓管/工人)</option>
+              </select>
+            </div>
+            <div>
+              <label for="reg-email" class="block text-xs font-semibold text-slate-300 mb-1">
+                <span class="zh-text">邮箱</span><span class="en-text"> / Email</span><span class="my-text">အီးမေးလ်</span> *
+              </label>
+              <input id="reg-email" type="email" required placeholder="name@company.com"
+                class="w-full px-3 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+            </div>
+          </div>
+          <div>
+            <label for="reg-password" class="block text-xs font-semibold text-slate-300 mb-1">
+              <span class="zh-text">密码 (≥6位)</span><span class="en-text"> / Password</span><span class="my-text">စကားဝှက် (၆ လုံးအထက်)</span> *
+            </label>
+            <input id="reg-password" type="password" minlength="6" required placeholder="••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+          </div>
+          <p id="register-error" class="hidden text-xs text-rose-400 font-semibold"></p>
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold transition shadow-sm">
+            <span class="zh-text">提交注册申请</span><span class="en-text"> / Submit Request</span><span class="my-text">လျှောက်လွှာတင်သွင်းရန်</span>
+          </button>
+
+          <!-- WhatsApp Trigger Box -->
+          <div id="register-wa-box" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 space-y-2.5 text-xs text-emerald-100">
+            <div class="font-extrabold flex items-center justify-between">
+              <span>✅ <span class="zh-text">已进入待审队列</span><span class="en-text"> Submitted</span><span class="my-text">အတည်ပြုရန်စာရင်းသို့ ရောက်ပြီ</span></span>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">PENDING</span>
+            </div>
+            <p id="register-wa-summary" class="text-slate-200 leading-relaxed"></p>
+            <div class="flex flex-wrap gap-2">
+              <a id="register-wa-link" href="#" target="_blank" rel="noopener noreferrer"
+                class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">
+                💬 WhatsApp Notify
+              </a>
+              <button id="btn-copy-reg-wa" type="button"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:bg-slate-700 text-white font-bold transition">
+                📋 <span class="zh-text">复制文案</span><span class="en-text"> Copy</span><span class="my-text">ကူးယူရန်</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL TOP BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur-md text-white border-b border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="btn-back-hub" type="button"
+          class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-bold text-amber-300 transition flex items-center gap-1.5">
+          <span>←</span>
+          <span>
+            <span class="zh-text">返回门户</span>
+            <span class="en-text"> / Hub</span>
+            <span class="my-text">မူလစာမျက်နှာ</span>
+          </span>
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
+            JS
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm sm:text-base font-extrabold tracking-wide flex items-center gap-2">
+              <span id="header-title">JINSORA PORTAL</span>
+              <span id="role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                STAFF
+              </span>
+            </div>
+            <div id="header-subtitle" class="text-[11px] text-slate-400">Executive Dark Slate Hub</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[11px]">
+          <button type="button" data-lang="bilingual" class="lang-btn px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950">中+EN</button>
+          <button type="button" data-lang="zh" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">中文</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">EN</button>
+          <button type="button" data-lang="my" class="lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white">မြန်မာ</button>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="current-operator-label" class="font-semibold text-slate-200">未登录</span>
+        </div>
+
+        <button id="btn-reset-demo" type="button"
+          class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium transition">
+          <span class="zh-text">重置演示</span><span class="en-text"> Reset</span><span class="my-text">ပြန်စရန်</span>
+        </button>
+
+        <button id="btn-logout" type="button"
+          class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+          <span id="logout-btn-label">
+            <span class="zh-text">切换账号</span><span class="en-text"> / Logout</span><span class="my-text">အကောင့်ပြောင်းရန်</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stock Sub-Nav (Shown ONLY inside Smart Stock; NO Blueprint tab) -->
+    <div id="stock-subnav" class="hidden bg-slate-950/70 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-tab="inventory" class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-amber-400 text-amber-400 transition">
+          📦 <span class="zh-text">库存与点货</span><span class="en-text"> / Stock</span><span class="my-text">ကုန်ပစ္စည်းစာရင်း</span>
+        </button>
+        <button type="button" data-tab="alerts" class="tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <span>🔔 <span class="zh-text">预警中心</span><span class="en-text"> / Alerts</span><span class="my-text">သတိပေးချက်</span></span>
+          <span id="tab-alert-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-600 text-white">0</span>
+        </button>
+        <button type="button" id="nav-tab-logs" data-tab="logs" class="hidden tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white transition">
+          📜 <span class="zh-text">操作日志</span><span class="en-text"> / Audit Log</span><span class="my-text">မှတ်တမ်းများ</span>
+        </button>
+        <button type="button" id="nav-tab-access" data-tab="access" class="hidden tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-amber-300 hover:text-amber-200 transition">
+          🛡️ <span class="zh-text">权限管理</span><span class="en-text"> / Access</span><span class="my-text">ခွင့်ပြုချက်စီမံခန့်ခွဲမှု</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN STAGE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 0: EXECUTIVE DARK PORTAL HUB (ZERO STOCK NUMBERS) ==================== -->
+    <section id="view-hub" class="animate-pop space-y-8">
+      <!-- Clean Greeting + Branch & Role Badges -->
+      <div class="bg-[#131c2e] border border-amber-500/25 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2.5">
+          <div id="hub-greeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Welcome
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="hub-branch-badge" class="px-3 py-1 rounded-full bg-[#0b1120] border border-amber-500/40 text-amber-300 font-bold">
+              HQ Cheras
+            </span>
+            <span id="hub-role-badge" class="px-3 py-1 rounded-full bg-[#0b1120] border border-slate-700 text-slate-200 font-bold">
+              Staff
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Full-Gold Portal Hub Search Bar -->
+      <div class="relative w-full">
+        <span class="absolute inset-y-0 left-4 flex items-center text-slate-900 text-base pointer-events-none">🔍</span>
+        <input id="hub-global-search" type="text" placeholder="Search module (e.g. Profile, Stock, Track)..."
+          class="w-full pl-11 pr-5 py-3.5 rounded-2xl border border-amber-300 text-sm font-bold shadow-lg shadow-amber-500/20 transition" />
+      </div>
+
+      <!-- SECTION 1: QUICK ACCESS -->
+      <div class="hub-section space-y-3">
+        <div class="text-xs font-bold uppercase tracking-widest text-amber-400 flex items-center gap-2">
+          <span>⚡</span>
+          <span>
+            <span class="zh-text">常用快捷入口</span>
+            <span class="en-text"> · Quick Access</span>
+            <span class="my-text"> · အမြန်ဝင်ရောက်ရန်</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button type="button" data-open-part="tracking" data-search="order tracking warranty pmo 订单追踪 保修"
+            class="hub-card group text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-3xl p-6 border border-amber-500/30 hover:border-amber-400 transition-all shadow-lg flex flex-col justify-between min-h-[148px]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-2xl">🔎</div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-400/30">GUEST / ALL</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-lg font-extrabold text-white group-hover:text-amber-300 transition">
+                <span class="zh-text">订单追踪</span><span class="en-text"> · Order Tracking</span><span class="my-text">အော်ဒါခြေရာခံ</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">凭 PMO / Tracking Number 一键查询进度与保修期。</span>
+                <span class="en-text"> Look up production status &amp; warranty by PMO No.</span>
+                <span class="my-text">PMO နံပါတ်ဖြင့် အော်ဒါအခြေအနေနှင့် အာမခံသက်တမ်းကို စစ်ဆေးပါ။</span>
+              </p>
+            </div>
+          </button>
+
+          <button type="button" data-open-part="calculator" data-search="zip blind calculator quotation 算料 报价 计算器"
+            class="hub-card group text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-3xl p-6 border border-amber-500/30 hover:border-amber-400 transition-all shadow-lg flex flex-col justify-between min-h-[148px]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center text-2xl">🧮</div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-400/30">PHASE 2</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-lg font-extrabold text-white group-hover:text-amber-300 transition">
+                <span class="zh-text">Zip Blind 计算器</span><span class="en-text"> · Calculator</span><span class="my-text">Zip Blind တွက်ချက်စက်</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">尺寸算料、材料升级与自动生成报价单。</span>
+                <span class="en-text"> Sizing, profile upgrade &amp; auto quotation (formula pending).</span>
+                <span class="my-text">အရွယ်အစား၊ ပရိုဖိုင်အဆင့်မြှင့်တင်ခြင်းနှင့် ဈေးနှုန်းတွက်ချက်ရန်။</span>
+              </p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 2: SALES DEPARTMENT -->
+      <div class="hub-section space-y-3">
+        <div class="text-xs font-bold uppercase tracking-widest text-sky-400 flex items-center gap-2">
+          <span>💼</span>
+          <span>
+            <span class="zh-text">销售部门</span>
+            <span class="en-text"> · Sales Department</span>
+            <span class="my-text"> · အရောင်းဌာန</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button type="button" data-open-part="calculator" data-search="zip blind calculator quotation 算料 报价"
+            class="hub-card text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-2xl p-5 border border-slate-700 hover:border-amber-400 transition">
+            <div class="text-2xl mb-2">🧮</div>
+            <div class="text-sm font-extrabold text-white">
+              <span class="zh-text">报价计算器</span><span class="en-text"> / Calculator</span><span class="my-text">တွက်ချက်စက်</span>
+            </div>
+            <div class="text-[11px] text-amber-400 mt-1 font-semibold">Phase 2</div>
+          </button>
+
+          <button type="button" data-coming-soon="PO & Auto-PMO" data-search="po pmo upload order 采购单 生产工单"
+            class="hub-card text-left bg-[#131c2e]/70 hover:bg-[#1e293b] rounded-2xl p-5 border border-dashed border-slate-700 transition">
+            <div class="text-2xl mb-2">📄</div>
+            <div class="text-sm font-extrabold text-slate-200">
+              <span class="zh-text">PO 与自动 PMO</span><span class="en-text"> / PO &amp; PMO</span><span class="my-text">PO နှင့် PMO</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1 font-semibold">Coming Soon</div>
+          </button>
+
+          <button type="button" data-coming-soon="CD Approvals" data-search="cd approval confirm reject 审批"
+            class="hub-card text-left bg-[#131c2e]/70 hover:bg-[#1e293b] rounded-2xl p-5 border border-dashed border-slate-700 transition">
+            <div class="text-2xl mb-2">✅</div>
+            <div class="text-sm font-extrabold text-slate-200">
+              <span class="zh-text">CD 审批中心</span><span class="en-text"> / CD Approvals</span><span class="my-text">CD အတည်ပြုရေး</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1 font-semibold">Coming Soon</div>
+          </button>
+
+          <button type="button" data-open-part="tracking" data-search="order tracking warranty 保修 追踪"
+            class="hub-card text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-2xl p-5 border border-slate-700 hover:border-sky-400 transition">
+            <div class="text-2xl mb-2">🔎</div>
+            <div class="text-sm font-extrabold text-white">
+              <span class="zh-text">追踪与保修库</span><span class="en-text"> / Tracking &amp; Warranty</span><span class="my-text">ခြေရာခံနှင့် အာမခံ</span>
+            </div>
+            <div class="text-[11px] text-sky-400 mt-1 font-semibold">Live</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 3: INVENTORY DEPARTMENT -->
+      <div class="hub-section space-y-3">
+        <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-2">
+          <span>🏭</span>
+          <span>
+            <span class="zh-text">仓库部门</span>
+            <span class="en-text"> · Inventory Department</span>
+            <span class="my-text"> · ကုန်လှောင်ရုံဌာန</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button type="button" data-open-part="stock" data-search="smart stock inventory warehouse 仓库 库存 出入库"
+            class="hub-card group text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-3xl p-6 border border-slate-700 hover:border-amber-400 transition-all shadow-lg flex flex-col justify-between min-h-[152px]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-600 text-amber-400 flex items-center justify-center text-2xl">📦</div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">LIVE · V5.1</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-lg font-extrabold text-white group-hover:text-amber-300 transition">
+                <span class="zh-text">Smart Stock 智能仓库</span><span class="en-text"> · Inventory</span><span class="my-text">စမတ်ကုန်လှောင်ရုံ</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">出入库操作、安全库存预警、批量粘贴导入与审计日志。</span>
+                <span class="en-text"> IN/OUT modals, low-stock alerts, CSV/Excel paste import &amp; audit log.</span>
+                <span class="my-text">ပစ္စည်းအဝင်အထွက်၊ သတိပေးချက်နှင့် CSV တင်သွင်းခြင်း။</span>
+              </p>
+            </div>
+          </button>
+
+          <button type="button" data-open-part="profile" data-search="profile checker 105 135 v7-120 j130 n120 n110 型材 配料"
+            class="hub-card group text-left bg-[#131c2e] hover:bg-[#1e293b] rounded-3xl p-6 border border-emerald-500/30 hover:border-emerald-400 transition-all shadow-lg flex flex-col justify-between min-h-[152px]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-2xl">🧩</div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">6 PROFILES · LIVE</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="text-lg font-extrabold text-white group-hover:text-emerald-300 transition">
+                <span class="zh-text">Profile Checker 型材配料查询器</span><span class="en-text"> · Full Set</span><span class="my-text">ပရိုဖိုင် ပစ္စည်းအစုံစစ်ဆေးရန်</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">完整收录 105、135、V7-120、J130、N120、N110 六大型材配料清单。</span>
+                <span class="en-text"> Complete searchable parts list for 105, 135, V7-120, J130, N120 &amp; N110.</span>
+                <span class="my-text">105, 135, V7-120, J130, N120, N110 ပရိုဖိုင်အားလုံး၏ ပစ္စည်းစာရင်း။</span>
+              </p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 4: ADMIN ONLY -->
+      <div id="hub-admin-section" class="hidden hub-section space-y-3 pt-1">
+        <div class="text-xs font-bold uppercase tracking-widest text-rose-400 flex items-center gap-2">
+          <span>🔒</span>
+          <span>
+            <span class="zh-text">管理员专属</span>
+            <span class="en-text"> · Admin Only</span>
+            <span class="my-text"> · အုပ်ချုပ်သူများသာ</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button type="button" data-open-part="blueprint" data-search="blueprint roadmap 蓝图"
+            class="hub-card group text-left bg-[#182235] hover:bg-[#1e2c45] rounded-3xl p-6 border border-amber-500/40 hover:border-amber-400 transition-all shadow-lg flex items-center justify-between gap-4">
+            <div>
+              <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-1">ADMIN ONLY</div>
+              <h3 class="text-base font-extrabold text-white">
+                <span class="zh-text">🚀 系统蓝图</span><span class="en-text"> · System Blueprint</span><span class="my-text">စနစ်လမ်းပြမြေပုံ</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">仅你和老板可见的全链路架构规划。</span><span class="en-text"> Master roadmap for default admins.</span><span class="my-text">အုပ်ချုပ်သူများသာ ကြည့်နိုင်သည့် အစီအစဉ်။</span>
+              </p>
+            </div>
+            <span class="text-amber-400 text-lg group-hover:translate-x-1 transition">→</span>
+          </button>
+
+          <button type="button" data-open-part="approvals" data-search="registration approvals 注册审批"
+            class="hub-card group text-left bg-[#182235] hover:bg-[#1e2c45] rounded-3xl p-6 border border-sky-500/40 hover:border-sky-400 transition-all shadow-lg flex items-center justify-between gap-4">
+            <div>
+              <div class="text-[10px] font-bold text-sky-400 uppercase tracking-wider mb-1">ADMIN ONLY</div>
+              <h3 class="text-base font-extrabold text-white">
+                <span class="zh-text">📝 注册审批</span><span class="en-text"> · Registration Approvals</span><span class="my-text">အကောင့်အတည်ပြုရန်</span>
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">
+                <span class="zh-text">审核新成员注册申请并触发 WhatsApp 通知。</span><span class="en-text"> Approve or reject pending accounts.</span><span class="my-text">လျှောက်လွှာအသစ်များကို အတည်ပြုပါ။</span>
+              </p>
+            </div>
+            <span class="text-sky-400 text-lg group-hover:translate-x-1 transition">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: GUEST ORDER TRACKING & WARRANTY ==================== -->
+    <section id="part-tracking" class="hidden animate-pop space-y-5">
+      <div class="bg-[#131c2e] border border-amber-500/30 rounded-3xl p-6 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">
+              🔎 <span class="zh-text">订单追踪与保修查询</span><span class="en-text"> / Order Tracking &amp; Warranty</span><span class="my-text">အော်ဒါခြေရာခံနှင့် အာမခံစစ်ဆေးရန်</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">
+              <span class="zh-text">输入 PMO 号码或 Tracking Number（演示单号：PMO-2026-105 / PMO-2026-135）。</span>
+              <span class="en-text"> Enter PMO / Tracking No. (Demo: PMO-2026-105 / PMO-2026-135).</span>
+              <span class="my-text">PMO နံပါတ် ရိုက်ထည့်ပါ (စမ်းသပ်နံပါတ် - PMO-2026-105 / PMO-2026-135)။</span>
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">PUBLIC / GUEST</span>
+        </div>
+
+        <form id="tracking-form" class="flex flex-col sm:flex-row gap-3">
+          <input id="tracking-input" type="text" placeholder="e.g. PMO-2026-135"
+            class="flex-1 px-4 py-3 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-mono uppercase focus:ring-amber-400" />
+          <button type="submit"
+            class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition">
+            <span class="zh-text">查询</span><span class="en-text"> / Track</span><span class="my-text">ရှာဖွေရန်</span>
+          </button>
+        </form>
+      </div>
+      <div id="tracking-result" class="hidden bg-[#131c2e] border border-slate-700/80 rounded-3xl p-6 shadow-lg"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: ZIP BLIND CALCULATOR STUB ==================== -->
+    <section id="part-calculator" class="hidden animate-pop space-y-5">
+      <div class="bg-[#131c2e] border border-amber-500/30 rounded-3xl p-10 text-center shadow-lg space-y-3">
+        <div class="text-4xl">🧮</div>
+        <h2 class="text-xl font-extrabold text-white">
+          <span class="zh-text">Zip Blind 算料与报价计算器</span><span class="en-text"> · Calculator</span><span class="my-text">Zip Blind တွက်ချက်စက်</span>
+        </h2>
+        <p class="text-sm text-slate-400 max-w-xl mx-auto leading-relaxed">
+          <span class="zh-text">算法接口已预留。提供尺寸与价格计算公式后，即可支持自动推荐骨料、升级 Profile 与一键生成 Quotation。</span>
+          <span class="en-text"> Formula placeholder ready. Once sizing &amp; pricing rules are supplied, auto-recommended &amp; upgraded profiles plus Quotation export will go live here.</span>
+          <span class="my-text">တွက်ချက်မှုဖော်မြူလာ ထည့်သွင်းပြီးသည်နှင့် ပရိုဖိုင်အဆင့်မြှင့်တင်ခြင်းနှင့် Quotation ထုတ်ပေးခြင်းကို အသုံးပြုနိုင်ပါမည်။</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: COMPLETE PROFILE CHECKER (ALL 6 PROFILES) ==================== -->
+    <section id="part-profile" class="hidden animate-pop space-y-5">
+      <div class="bg-[#131c2e] border border-amber-500/30 rounded-3xl p-6 shadow-lg space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">
+              🧩 <span class="zh-text">Profile Checker 型材配料查询器</span><span class="en-text"> · Full Parts List</span><span class="my-text">ပရိုဖိုင် ပစ္စည်းအစုံစစ်ဆေးရန်</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">
+              <span class="zh-text">点击下方任意型材查看完整配料表，支持搜索与一键复制整套清单。</span>
+              <span class="en-text"> Select a profile below to inspect its complete material list, search items, or copy the full set.</span>
+              <span class="my-text">ပရိုဖိုင်တစ်ခုကို ရွေးချယ်ပြီး ပစ္စည်းစာရင်းအပြည့်အစုံကို ကြည့်ရှုကူးယူနိုင်ပါသည်။</span>
+            </p>
+          </div>
+          <button id="btn-copy-profile-set" type="button"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm whitespace-nowrap">
+            📋 <span class="zh-text">复制整套清单</span><span class="en-text"> Copy Full Set List</span><span class="my-text">စာရင်းအစုံကူးယူရန်</span>
+          </button>
+        </div>
+
+        <!-- 6 Profile Selector Pills -->
+        <div id="profile-pills" class="flex flex-wrap gap-2"></div>
+
+        <!-- Search within selected profile -->
+        <div class="relative">
+          <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-500 text-sm pointer-events-none">🔍</span>
+          <input id="profile-search-input" type="text" placeholder="Filter part name, Chinese name, or SKU code..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+        </div>
+      </div>
+
+      <!-- Profile Table -->
+      <div class="bg-[#131c2e] border border-slate-700/80 rounded-3xl overflow-hidden shadow-lg">
+        <div class="px-5 py-3.5 bg-[#0b1120] border-b border-slate-800 flex items-center justify-between">
+          <div class="text-sm font-extrabold text-amber-400" id="profile-table-title">PROFILE 105</div>
+          <span class="text-xs font-semibold text-slate-400" id="profile-table-count">0 items</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-[#0f172a] text-slate-300 text-[11px] uppercase tracking-wider">
+              <tr>
+                <th class="px-4 py-3 w-12">#</th>
+                <th class="px-4 py-3"><span class="zh-text">中文名称</span><span class="en-text"> / Chinese Name</span><span class="my-text">တရုတ်အမည်</span></th>
+                <th class="px-4 py-3"><span class="zh-text">英文 / 描述</span><span class="en-text"> / English Description</span><span class="my-text">အင်္ဂလိပ်အမည်</span></th>
+                <th class="px-4 py-3"><span class="zh-text">工厂代号</span><span class="en-text"> / Stock Code</span><span class="my-text">ကုဒ်နံပါတ်</span></th>
+              </tr>
+            </thead>
+            <tbody id="profile-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div id="profile-empty" class="hidden p-8 text-center text-slate-500 text-sm">
+          No matching parts in this profile.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SMART STOCK V5.1 ==================== -->
+    <div id="part-stock" class="hidden space-y-5">
+      <!-- KPI Cards -->
+      <section id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-[#131c2e] rounded-2xl p-4 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400"><span class="zh-text">物料总数</span><span class="en-text"> / Total SKUs</span><span class="my-text">ပစ္စည်းအမျိုးအစားစုစုပေါင်း</span></div>
+          <div id="kpi-total-skus" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">Profile · Fabric · Tube · Motor · Acc</div>
+        </div>
+
+        <div id="kpi-value-card" class="hidden bg-[#131c2e] rounded-2xl p-4 border border-amber-500/40">
+          <div class="text-xs font-semibold text-amber-400"><span class="zh-text">仓库价值</span><span class="en-text"> / Inventory Value</span><span class="my-text">စုစုပေါင်းတန်ဖိုး</span></div>
+          <div id="kpi-total-value" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">RM 0</div>
+          <div class="mt-1 text-[11px] text-emerald-400 font-medium">RBAC Protected</div>
+        </div>
+
+        <div class="bg-[#131c2e] rounded-2xl p-4 border border-rose-500/40 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-rose-400"><span class="zh-text">缺货预警</span><span class="en-text"> / Low Stock</span><span class="my-text">လက်ကျန်နည်းသတိပေး</span></span>
+            <span id="kpi-alert-pill" class="pulse-alert px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">ALERT</span>
+          </div>
+          <div id="kpi-low-stock" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-rose-400">0</div>
+          <div class="mt-1 text-[11px] text-rose-300/80 font-medium">Qty ≤ Min Stock</div>
+        </div>
+
+        <div class="bg-[#131c2e] rounded-2xl p-4 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400"><span class="zh-text">今日操作</span><span class="en-text"> / Today's Tx</span><span class="my-text">ယနေ့လုပ်ဆောင်ချက်</span></div>
+          <div id="kpi-today-tx" class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">IN / OUT / ADJUST</div>
+        </div>
+      </section>
+
+      <!-- Tab: Inventory -->
+      <section id="tab-inventory" class="space-y-4">
+        <div class="bg-[#131c2e] rounded-2xl p-4 border border-amber-500/25 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-500 text-sm pointer-events-none">🔍</span>
+              <input id="search-input" type="text" placeholder="Search SKU / Name / Category (PF-135, Black, Motor)..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:ring-amber-400" />
+            </div>
+            <button id="btn-open-import" type="button"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-sm font-bold transition whitespace-nowrap">
+              📥 <span class="zh-text">批量导入 Excel/CSV</span><span class="en-text"> Paste/Import</span><span class="my-text">Excel တင်သွင်း</span>
+            </button>
+            <button id="btn-open-add-item" type="button"
+              class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition shadow-sm whitespace-nowrap">
+              ＋ <span class="zh-text">新增物料</span><span class="en-text"> / Add SKU</span><span class="my-text">ပစ္စည်းအသစ်ထည့်ရန်</span>
+            </button>
+          </div>
+          <div id="category-pills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="inventory-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+        <div id="inventory-empty" class="hidden bg-[#131c2e] rounded-2xl border border-dashed border-slate-700 p-10 text-center text-slate-400 text-sm">
+          <span class="zh-text">没有找到匹配的物料</span><span class="en-text"> / No matching items</span><span class="my-text">ကိုက်ညီသော ပစ္စည်းမတွေ့ပါ</span>
+        </div>
+      </section>
+
+      <!-- Tab: Alerts -->
+      <section id="tab-alerts" class="hidden space-y-4">
+        <div class="bg-[#131c2e] rounded-2xl p-5 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-lg font-extrabold text-white"><span class="zh-text">缺货自动预警中心</span><span class="en-text"> / Low Stock Alerts</span><span class="my-text">လက်ကျန်နည်း သတိပေးစင်တာ</span></h2>
+            <p class="text-xs text-slate-400">jinsora.system@gmail.com</p>
+          </div>
+          <button id="btn-copy-restock" type="button"
+            class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition shadow-sm whitespace-nowrap">
+            📋 <span class="zh-text">一键复制补货清单</span><span class="en-text"> Copy Restock List</span><span class="my-text">ပြန်ဖြည့်ရန်စာရင်း ကူးယူရန်</span>
+          </button>
+        </div>
+        <div id="alerts-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        <div id="alerts-empty" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-8 text-center text-emerald-300 font-semibold text-sm">
+          ✅ <span class="zh-text">所有物料库存均高于安全线</span><span class="en-text"> All items above min stock.</span><span class="my-text">ပစ္စည်းအားလုံး လုံလောက်ပါသည်။</span>
+        </div>
+      </section>
+
+      <!-- Tab: Audit Log -->
+      <section id="tab-logs" class="hidden space-y-4">
+        <div id="logs-locked" class="hidden bg-[#131c2e] rounded-2xl border border-rose-500/40 p-10 text-center space-y-2">
+          <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold text-white">Access Denied (viewAudit)</h3>
+        </div>
+        <div id="logs-content" class="space-y-4">
+          <div class="bg-[#131c2e] rounded-2xl p-4 sm:p-5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-extrabold text-white"><span class="zh-text">操作日志</span><span class="en-text"> / Audit Trail</span><span class="my-text">လုပ်ဆောင်မှုမှတ်တမ်း</span></h2>
+            <button id="btn-export-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition">⬇ CSV</button>
+          </div>
+          <div class="bg-[#131c2e] rounded-2xl border border-slate-700/80 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead class="bg-[#0b1120] text-slate-300 text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Timestamp</th><th class="px-4 py-3">Action</th><th class="px-4 py-3">Stock Code</th>
+                    <th class="px-4 py-3">Qty</th><th class="px-4 py-3">Ref No.</th><th class="px-4 py-3">Operator</th><th class="px-4 py-3">Remark</th>
+                  </tr>
+                </thead>
+                <tbody id="logs-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+            <div id="logs-empty" class="hidden p-8 text-center text-slate-500 text-sm">No transactions yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Access / RBAC -->
+      <section id="tab-access" class="hidden space-y-4">
+        <div id="access-locked" class="hidden bg-[#131c2e] rounded-2xl border border-rose-500/40 p-10 text-center space-y-2">
+          <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold text-white">Access Denied (manageAccess)</h3>
+        </div>
+        <div id="access-content" class="space-y-4">
+          <div class="bg-[#131c2e] rounded-2xl p-5 border border-slate-700/80 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <h2 class="text-lg font-extrabold text-white"><span class="zh-text">权限管理</span><span class="en-text"> / RBAC Control</span><span class="my-text">ခွင့်ပြုချက်စီမံခန့်ခွဲမှု</span></h2>
+            <form id="add-whitelist-form" class="flex flex-wrap items-center gap-2">
+              <input id="wl-email" type="email" required placeholder="email@company.com" class="px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm" />
+              <input id="wl-name" type="text" placeholder="Name" class="w-28 px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold">＋ Add</button>
+            </form>
+          </div>
+          <div class="bg-[#131c2e] rounded-2xl border border-slate-700/80 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead class="bg-[#0b1120] text-slate-300 text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Email</th><th class="px-4 py-3">Branch / Role</th><th class="px-4 py-3">Auth</th>
+                    <th class="px-4 py-3 text-center">viewValue</th><th class="px-4 py-3 text-center">viewAudit</th><th class="px-4 py-3 text-center">manageAccess</th><th class="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="access-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 5: SYSTEM BLUEPRINT (ADMIN-ONLY) ==================== -->
+    <section id="part-blueprint" class="hidden space-y-5">
+      <div id="blueprint-locked" class="hidden bg-[#131c2e] rounded-2xl border border-rose-500/40 p-10 text-center space-y-2">
+        <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold text-white">Default Admins Only</h3>
+      </div>
+      <div id="blueprint-content" class="bg-[#131c2e] border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-2">MASTER BLUEPRINT · ADMIN ONLY</div>
+            <h2 class="text-2xl font-extrabold text-white"><span class="zh-text">JINSORA 全链路蓝图</span><span class="en-text"> · Roadmap</span><span class="my-text"> · စနစ်လမ်းပြမြေပုံ</span></h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">STRICT ADMIN LOCK</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-[#0b1120] border border-emerald-500/40 rounded-2xl p-5"><span class="text-xs font-mono text-emerald-400 font-bold">PART 0 · LIVE</span><h3 class="text-base font-extrabold text-white mt-2">Auth, Guest Tracking &amp; Approvals</h3><p class="text-xs text-slate-400 mt-1.5">Private device login, Guest Tracking, Branch dropdown, WhatsApp notify.</p></div>
+          <div class="bg-[#0b1120] border border-emerald-500/40 rounded-2xl p-5"><span class="text-xs font-mono text-emerald-400 font-bold">PART 1 · LIVE</span><h3 class="text-base font-extrabold text-white mt-2">Smart Stock V5.1 &amp; 6-Profile Checker</h3><p class="text-xs text-slate-400 mt-1.5">Inventory IN/OUT, Excel paste import, alerts, and 105/135/V7-120/J130/N120/N110 parts lists.</p></div>
+          <div class="bg-[#0b1120] border border-slate-700 rounded-2xl p-5"><span class="text-xs font-mono text-amber-400 font-bold">PART 2 · PHASE 2</span><h3 class="text-base font-extrabold text-white mt-2">Zip Blind Calculator &amp; Quotation</h3><p class="text-xs text-slate-400 mt-1.5">Sizing rules, profile upgrade selector, auto quotation generator.</p></div>
+          <div class="bg-[#0b1120] border border-slate-700 rounded-2xl p-5"><span class="text-xs font-mono text-sky-400 font-bold">PART 3 · PHASE 2</span><h3 class="text-base font-extrabold text-white mt-2">PO Upload → Auto PMO</h3><p class="text-xs text-slate-400 mt-1.5">Dealer/Salesman PO upload auto-creates PMO work orders.</p></div>
+          <div class="bg-[#0b1120] border border-slate-700 rounded-2xl p-5"><span class="text-xs font-mono text-purple-400 font-bold">PART 4 · PHASE 2</span><h3 class="text-base font-extrabold text-white mt-2">CD Approval Center</h3><p class="text-xs text-slate-400 mt-1.5">One-click Confirm / Reject for CD without re-entering fields.</p></div>
+          <div class="bg-[#0b1120] border border-slate-700 rounded-2xl p-5"><span class="text-xs font-mono text-rose-400 font-bold">PART 5 · PHASE 3</span><h3 class="text-base font-extrabold text-white mt-2">Tracking &amp; Warranty Vault</h3><p class="text-xs text-slate-400 mt-1.5">PMO number as public Tracking No. with PO/PMO timestamps &amp; warranty.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: REGISTRATION APPROVALS (ADMIN-ONLY) ==================== -->
+    <section id="part-approvals" class="hidden space-y-5">
+      <div id="approvals-locked" class="hidden bg-[#131c2e] rounded-2xl border border-rose-500/40 p-10 text-center space-y-2">
+        <div class="text-3xl">🔒</div><h3 class="text-base font-extrabold text-white">Default Admins Only</h3>
+      </div>
+      <div id="approvals-content" class="space-y-4">
+        <div class="bg-[#131c2e] rounded-2xl p-5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-extrabold text-white"><span class="zh-text">注册审批队列</span><span class="en-text"> / Pending Registrations</span><span class="my-text">အတည်ပြုရန် လျှောက်လွှာများ</span></h2>
+          <span id="pending-count-label" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300">0</span>
+        </div>
+        <div class="bg-[#131c2e] rounded-2xl border border-slate-700/80 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-[#0b1120] text-slate-300 text-[11px] uppercase tracking-wider">
+                <tr><th class="px-4 py-3">Time</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">Email</th><th class="px-4 py-3 text-right">Action</th></tr>
+              </thead>
+              <tbody id="pending-tbody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+          <div id="pending-empty" class="hidden p-8 text-center text-slate-500 text-sm">No pending registrations.</div>
+        </div>
+        <div class="bg-[#131c2e] rounded-2xl border border-slate-700/80 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">Approved Members</h3>
+            <span id="approved-count-label" class="text-xs font-semibold text-slate-400">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-[#0b1120] text-slate-400 text-[11px] uppercase tracking-wider">
+                <tr><th class="px-4 py-2.5">Name</th><th class="px-4 py-2.5">Branch</th><th class="px-4 py-2.5">Role</th><th class="px-4 py-2.5">Email</th></tr>
+              </thead>
+              <tbody id="approved-tbody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- IN / OUT Modal -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop w-full max-w-md bg-[#131c2e] rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
+      <div id="tx-modal-header" class="px-5 py-4 text-white flex items-center justify-between bg-emerald-600">
+        <div><h3 id="tx-modal-title" class="text-base font-extrabold">+ IN</h3><p id="tx-modal-code" class="text-xs opacity-90 font-mono mt-0.5"></p></div>
+        <button type="button" data-close-modal="tx-modal" class="text-white/80 hover:text-white text-xl leading-none">×</button>
+      </div>
+      <form id="tx-form" class="p-5 space-y-4">
+        <div class="bg-[#0b1120] rounded-xl p-3 border border-slate-800 text-xs flex items-center justify-between">
+          <span id="tx-modal-desc" class="text-slate-300 font-medium truncate pr-2"></span>
+          <span class="whitespace-nowrap font-bold text-amber-400">Qty: <span id="tx-modal-current">0</span></span>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Quantity</label>
+          <div class="flex items-center gap-2">
+            <input id="tx-qty" type="number" min="1" required value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-base font-bold" />
+            <button type="button" data-quick-qty="1" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">+1</button>
+            <button type="button" data-quick-qty="5" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">+5</button>
+            <button type="button" data-quick-qty="10" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">+10</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Ref No. (PO / PMO)</label>
+          <input id="tx-ref" type="text" placeholder="e.g. PO-006 / PMO-135" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Remark</label>
+          <input id="tx-remark" type="text" placeholder="Optional" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" data-close-modal="tx-modal" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">Cancel</button>
+          <button id="tx-submit-btn" type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Min Stock Modal -->
+  <div id="min-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop w-full max-w-sm bg-[#131c2e] rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b1120] border-b border-slate-800 text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Edit Min Stock</h3>
+        <button type="button" data-close-modal="min-modal" class="text-white/80 hover:text-white text-xl leading-none">×</button>
+      </div>
+      <form id="min-form" class="p-5 space-y-4">
+        <div class="text-xs text-amber-300 font-mono" id="min-modal-code"></div>
+        <input id="min-qty-input" type="number" min="0" required class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-base font-bold" />
+        <div class="flex gap-2">
+          <button type="button" data-close-modal="min-modal" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold">Cancel</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 text-sm font-extrabold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add SKU Modal -->
+  <div id="add-item-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop w-full max-w-md bg-[#131c2e] rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b1120] border-b border-slate-800 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">＋ Add New SKU</h3>
+        <button type="button" data-close-modal="add-item-modal" class="text-white/80 hover:text-white text-xl leading-none">×</button>
+      </div>
+      <form id="add-item-form" class="p-5 space-y-3">
+        <input id="new-code" type="text" required placeholder="Stock Code (e.g. PF-135-BB-BK-AL-6.1)" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-mono uppercase" />
+        <input id="new-desc" type="text" required placeholder="Description" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="new-cat" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm">
+            <option value="Profile">Profile</option><option value="Fabric">Fabric</option><option value="Tube">Tube</option><option value="Motor">Motor</option><option value="Accessories">Accessories</option>
+          </select>
+          <input id="new-cost" type="number" step="0.01" min="0" required value="0.00" placeholder="Cost RM" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="new-qty" type="number" min="0" required value="10" placeholder="Qty" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm" />
+          <input id="new-min" type="number" min="0" required value="5" placeholder="Min Stock" class="w-full px-3 py-2 rounded-xl border border-amber-500/50 bg-white text-slate-900 text-sm" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" data-close-modal="add-item-modal" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-extrabold">Add SKU</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Paste / Import Excel-CSV Modal -->
+  <div id="import-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop w-full max-w-xl bg-[#131c2e] rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b1120] border-b border-slate-800 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">📥 Paste / Import Excel or CSV</h3>
+        <button type="button" data-close-modal="import-modal" class="text-white/80 hover:text-white text-xl leading-none">×</button>
+      </div>
+      <form id="import-form" class="p-5 space-y-3">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Paste rows from Excel (tab-separated) or CSV: <code class="text-amber-300">Code, Description, Category, Qty, Min, Cost</code>. Existing codes update; new codes are added.
+        </p>
+        <textarea id="import-textarea" rows="8" placeholder="PF-105-FC-BK-AL-4, 105 Front Cover Black 4M, Profile, 36, 25, 162.50"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500/50 bg-white text-slate-900 placeholder:text-slate-400 text-xs font-mono"></textarea>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" data-close-modal="import-modal" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-extrabold">Import Rows</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_ITEMS = 'jinsora_v1_items';
+    const STORAGE_KEY_LOGS = 'jinsora_v1_logs';
+    const STORAGE_KEY_SESSION = 'jinsora_v1_session';
+    const STORAGE_KEY_ACL = 'jinsora_v1_acl';
+    const STORAGE_KEY_CREDS = 'jinsora_v1_creds';
+    const STORAGE_KEY_PENDING = 'jinsora_v1_pending';
+    const STORAGE_KEY_DEVICE_ACCOUNTS = 'jinsora_v1_device_accounts';
+
+    const DEFAULT_ADMINS = new Set(['jinsora.system@gmail.com', 'shyhshyue@gmail.com']);
+
+    const DEFAULT_ACL = [
+      { email: 'jinsora.system@gmail.com', name: 'ss test (Admin)', branch: 'HQ Cheras', role: 'Owner/Admin', viewValue: true, viewAudit: true, manageAccess: true },
+      { email: 'shyhshyue@gmail.com', name: 'ss (Admin)', branch: 'HQ Cheras', role: 'Owner/Admin', viewValue: true, viewAudit: true, manageAccess: true },
+      { email: 'lshihtee@gmail.com', name: 'CD', branch: 'HQ Cheras', role: 'CD', viewValue: false, viewAudit: false, manageAccess: false },
+      { email: 'soe483916@gmail.com', name: 'min thet soe', branch: 'HQ Cheras', role: 'Warehouse Staff', viewValue: false, viewAudit: false, manageAccess: false },
+      { email: 'cwz030688@gmail.com', name: 'zhong', branch: 'HQ Cheras', role: 'Warehouse Staff', viewValue: false, viewAudit: false, manageAccess: false }
+    ];
+
+    const INITIAL_ITEMS = [
+      { code: 'PF-105-BB-BK-AL-4', desc: '105 Bottom Bar Black Aluminium 4 M', category: 'Profile', qty: 35, min: 25, cost: 109.50 },
+      { code: 'PF-105-FC-BK-AL-4', desc: '105 Front Cover Black Aluminium 4 M', category: 'Profile', qty: 36, min: 25, cost: 162.50 },
+      { code: 'PF-105-BC-BK-AL-4', desc: '105 Back Cover Black Aluminium 4 M', category: 'Profile', qty: 36, min: 25, cost: 101.50 },
+      { code: 'PF-105-FSG-BK-AL-3.5', desc: '105 Front Side Guide Black Aluminium 3.5 M', category: 'Profile', qty: 58, min: 25, cost: 35.66 },
+      { code: 'PF-105-BSG-BK-AL-3.5', desc: '105 Back Side Guide Black Aluminium 3.5 M', category: 'Profile', qty: 58, min: 25, cost: 67.59 },
+      { code: 'PF-105-BB-GY-AL-4', desc: '105 Bottom Bar Grey Aluminium 4 M', category: 'Profile', qty: 2, min: 15, cost: 109.50 },
+      { code: 'PF-105-FC-GY-AL-4', desc: '105 Front Cover Grey Aluminium 4 M', category: 'Profile', qty: 0, min: 15, cost: 162.50 },
+      { code: 'PF-105-BC-GY-AL-4', desc: '105 Back Cover Grey Aluminium 4 M', category: 'Profile', qty: 0, min: 15, cost: 101.50 },
+      { code: 'PF-130-FC-BK-AL-7', desc: '130 Front Cover Black Aluminium 7 M', category: 'Profile', qty: 14, min: 40, cost: 380.00 },
+      { code: 'PF-130-BC-BK-AL-7', desc: '130 Back Cover Black Aluminium 7 M', category: 'Profile', qty: 16, min: 40, cost: 295.00 },
+      { code: 'PF-130-FSG-BK-AL-7', desc: '130 Front Side Guide Black Aluminium 7 M', category: 'Profile', qty: 0, min: 20, cost: 110.00 },
+      { code: 'PF-130-BSG-BK-AL-7', desc: '130 Back Side Guide Black Aluminium 7 M', category: 'Profile', qty: 5, min: 20, cost: 145.00 },
+      { code: 'PF-135-FC-BK-AL-6.1', desc: '135 Front Cover Black Aluminium 6.1 M', category: 'Profile', qty: 18, min: 15, cost: 423.95 },
+      { code: 'PF-135-BC-BK-AL-6.1', desc: '135 Back Cover Black Aluminium 6.1 M', category: 'Profile', qty: 10, min: 15, cost: 515.45 },
+      { code: 'TB-105-70T-NA-GI-4', desc: '105 70 Tube N/A GI 4 M', category: 'Tube', qty: 22, min: 20, cost: 160.00 },
+      { code: 'AC-135-ECH-NA-ST-1', desc: '135 Motor Side End Cap Holder STEEL 1 SET', category: 'Accessories', qty: 15, min: 20, cost: 25.00 },
+      { code: 'AC-135-TSC-NA-ST-1', desc: '135 Tube Side Connector STEEL 1 PCS', category: 'Accessories', qty: 45, min: 30, cost: 5.20 },
+      { code: 'AC-135-MSC-NA-AL-1', desc: '135 Motor Side Connector Aluminium 1 PCS', category: 'Accessories', qty: 60, min: 30, cost: 5.20 },
+      { code: 'FB-BK-01-V2', desc: 'Fabric BLACK-01(V2) Openness 1%', category: 'Fabric', qty: 4, min: 5, cost: 850.00 },
+      { code: 'MT-DC-30N-GR', desc: 'Motor Grey (DC) 30N', category: 'Motor', qty: 12, min: 10, cost: 320.00 }
+    ];
+
+    const DEMO_ORDERS = {
+      'PMO-2026-105': { profile: 'PROFILE 105', status: 'In Production (Assembly)', poDate: '2026-12-20', pmoDate: '2026-12-21', warranty: '2029-12-21 (3 Years Motor)', branch: 'HQ Cheras' },
+      'PMO-2026-135': { profile: 'PROFILE 135', status: 'Ready for Dispatch (QC Passed)', poDate: '2026-12-18', pmoDate: '2026-12-19', warranty: '2029-12-19 (3 Years Motor)', branch: 'Puchong' }
+    };
+
+    // Complete 6-Profile Checker Dataset from User Spreadsheets
+    const PROFILE_DATA = {
+      '105': [
+        { zh: '前罩壳', en: '105 FRONT COVER', code: '' },
+        { zh: '后罩壳', en: '105 BACK COVER', code: '' },
+        { zh: '70卷管', en: '105 TUBE', code: '' },
+        { zh: '50加重下杆', en: '105 BOTTOM BAR', code: '' },
+        { zh: '下杆加重杆', en: '105 BOTTOM BAR WEIGHT ROD', code: '' },
+        { zh: '前轨道', en: '105 SIDE GUIDE FRONT COVER', code: '' },
+        { zh: '后轨道', en: '105 SIDE GUIDE BACK COVER', code: '' },
+        { zh: '内导轨', en: 'ZIPTRACK', code: '' },
+        { zh: '穿布条（芯棒）', en: 'SMALL ALUMINIUM TUBE', code: '' },
+        { zh: '拉链', en: 'ZIP 400MM', code: '' },
+        { zh: '下杆防撞条', en: '135 BOTTOM BAR RUBBER', code: '' },
+        { zh: '端盖（一套）', en: '105 COVER END CAP (L&R)', code: '' },
+        { zh: '卷帘电机端连接件', en: '105 MOTOR CONNECTOR', code: '' },
+        { zh: '卷帘固定端连接件', en: 'TUBE END FIXED CONNECTOR (105)', code: '' },
+        { zh: '电机支撑座', en: '105 END CAP MOTOR HOLDER', code: '' },
+        { zh: '下杆封头', en: '105 BOTTOM BAR SEAL PLUG', code: '' },
+        { zh: '导轨封头（左右为一套）', en: '105 SIDE GUIDE SEAL PLUG', code: '' },
+        { zh: '70锥形皇冠', en: '70 CONE CROWN', code: '' },
+        { zh: '70锥形圆轴', en: '105 TUBE END CAP (L/R)', code: '' },
+        { zh: '70驱动轮', en: '70 TUBE MOTOR HOLDER', code: '' },
+        { zh: '弹簧片', en: 'ZIP TRACK SPRING (105)', code: '' },
+        { zh: '行程孔盖帽', en: 'HOLE CAP', code: '' },
+        { zh: '护线圈', en: 'CABLE HOLE PLUG', code: '' },
+        { zh: '小扳手', en: 'SPANNER', code: '' },
+        { zh: '螺丝', en: 'SCREW PACK', code: '' }
+      ],
+      '135': [
+        { zh: '前罩壳', en: '135 FRONT COVER', code: '' },
+        { zh: '后罩壳', en: '135 BACK COVER', code: '' },
+        { zh: '70铝筒', en: 'ALUMINIUM TUBE 70MM', code: '' },
+        { zh: '加重下杆', en: '135 BOTTOM BAR', code: '' },
+        { zh: '超宽拖布杆', en: '135 FABRIC SUPPORT TUBE', code: '' },
+        { zh: '拖布杆支架', en: '135 FABRIC SUPPORT BRACKET', code: '' },
+        { zh: '下杆加重杆', en: '135 BOTTOM BAR WEIGHT SQUARE ROD', code: '' },
+        { zh: '前轨道', en: '135 SIDE GUIDE FRONT COVER', code: '' },
+        { zh: '后轨道', en: '135 SIDE GUIDE BACK COVER', code: '' },
+        { zh: '内导轨', en: '135 ZIP TRACK', code: '' },
+        { zh: '穿布条（芯棒）', en: 'SMALL ALUMINIUM TUBE', code: '' },
+        { zh: '拉链（超宽卷帘用）', en: 'ZIP', code: '' },
+        { zh: '下杆防撞条', en: '135 BOTTOM BAR RUBBER', code: '' },
+        { zh: '端盖（一套）', en: '135 COVER END CAP (L&R)', code: '' },
+        { zh: '卷帘电机端连接件', en: '135 ZIPBLIND MOTOR END CONNECTOR', code: '' },
+        { zh: '卷帘固定端连接件', en: '135 TUBE END FIXED CONNECTOR', code: '' },
+        { zh: '电机导轨焊接件', en: '135 END CAP MOTOR HOLDER', code: '' },
+        { zh: '下杆封头', en: '135 BOTTOM BAR SEAL PLUG', code: '' },
+        { zh: '导轨封头（左右为一套）', en: '135 SIDE GUIDE SEAL PLUG', code: '' },
+        { zh: '驱动轮', en: '70 TUBE MOTOR HOLDER', code: '' },
+        { zh: '70锥形皇冠', en: '70 CONE CROWN', code: '' },
+        { zh: '70锥形圆轴', en: '70 TUBE END CAP', code: '' },
+        { zh: '弹簧片', en: 'ZIP TRACK SPRING', code: '' },
+        { zh: '行程孔盖帽', en: 'HOLE CAP', code: '' },
+        { zh: '超宽卷帘连接件', en: '135 JOINT COMPONENT (ALU)', code: '' }
+      ],
+      'V7-120': [
+        { zh: 'V7.0 120 大罩盒', en: 'BACK COVER', code: '' },
+        { zh: 'V7.0 120 小罩盒(不带灯款)', en: 'FRONT COVER', code: '' },
+        { zh: 'V7.0 大遮光槽 (7M/4M)', en: 'SIDE GUIDE BACK COVER', code: '' },
+        { zh: 'V7.0 小遮光槽 (7M/4M)', en: 'SIDE GUIDE FRONT COVER', code: '' },
+        { zh: 'V7.0 连孔下轨', en: 'BOTTOM BAR', code: '' },
+        { zh: '镀锌方形铁(1.1M / 0.6M PC)', en: 'BOTTOM BAR WEIGHT SQUARE ROD (1.1M / 0.6M)', code: '' },
+        { zh: '85双层卷管（氧化）', en: '85 DOUBLE LAYER COILED TUBE', code: '' },
+        { zh: '95双层卷管（氧化）', en: '95 DOUBLE LAYER COILED TUBE', code: '' },
+        { zh: '卷管和下轨面料铝合金圆插条', en: 'SMALL ALUMINIUM TUBE', code: '' },
+        { zh: '新款遮光槽内部面料导槽', en: 'ZIPTRACK', code: '' },
+        { zh: '新款罩盒需要用到的圆条', en: 'V7 FRONT COVER TUBE', code: '' },
+        { zh: '120铝合金安装码', en: '120 COVER END CAP (L+R)', code: '' },
+        { zh: '85尾塞-左边', en: '85 END CAP (L)', code: '' },
+        { zh: '85尾塞-右边', en: '85 END CAP (R)', code: '' },
+        { zh: '95尾塞-左边', en: '95 END CAP (L)', code: '' },
+        { zh: '95尾塞-右边', en: '95 END CAP (R)', code: '' },
+        { zh: '85皇冠-左边', en: 'V7 85 TUBE CROWN (L)', code: '' },
+        { zh: '85皇冠-右边', en: 'V7 85 TUBE CROWN (R)', code: '' },
+        { zh: '95皇冠-左边', en: 'V7 95 TUBE CROWN (L)', code: '' },
+        { zh: '95皇冠-右边', en: 'V7 95 TUBE CROWN (R)', code: '' },
+        { zh: '45电机头', en: '45 TUBER MOTOR CONNECTOR', code: '' },
+        { zh: '55转轮', en: '55 MOTOR HOLDER', code: '' },
+        { zh: '七代遮光槽封口', en: 'SIDE GUIDE END CAP', code: '' },
+        { zh: '七代下轨封口', en: 'BOTTOM BAR END CAP', code: '' },
+        { zh: '螺丝包', en: 'SCREW PACK', code: '' },
+        { zh: '新款罩盒毛条', en: 'BRUSH STRIPS (350M)', code: '' },
+        { zh: '面料导槽和下轨需要用到的胶条(小胶条-10mm)', en: 'BOTTOM BAR RUBBER 10MM (120M)', code: '' },
+        { zh: '最新款拉链', en: 'ZIP 400MM', code: '' }
+      ],
+      'J130': [
+        { zh: '前罩壳', en: 'J 130 Front Cover N/A Aluminium 6 M', code: '' },
+        { zh: '后罩壳', en: 'J 130 Back Cover N/A Aluminium 6 M', code: '' },
+        { zh: '100镀锌辊筒', en: 'J 130 100 Tube N/A GI 6 M', code: '' },
+        { zh: '50加重下杆', en: 'J 130 Bottom Bar N/A Aluminium 6 M', code: '' },
+        { zh: '下杆加重杆', en: 'J 130 Bottom Bar Round Weight Rod N/A GI 1 PCS', code: '' },
+        { zh: '前轨道', en: 'J 130 Front Side Guide N/A Aluminium 5.2 M', code: '' },
+        { zh: '后轨道', en: 'J 130 Back Side Guide N/A Aluminium 5.2 M', code: '' },
+        { zh: '内导轨', en: 'J 130 Zip Track N/A Plastic 4 M', code: '' },
+        { zh: '穿布条（芯棒）', en: 'J 130 Small Tube (穿心条) N/A Plastic 1 PCS', code: '' },
+        { zh: '拉链', en: 'J 130 ZIP (200 m) N/A 1 ROLL', code: '' },
+        { zh: '毛条', en: 'J 130 BRUSH STRIPS (350M) N/A 1 ROLL', code: '' },
+        { zh: '下杆防撞条', en: 'J 130 Bottom Bar Rubber Black Rubber 1 ROLL', code: '' },
+        { zh: '端盖（一套）', en: 'J 130 Cover End Cap (L&R) N/A Aluminium 1 SET', code: '' },
+        { zh: '卷帘电机端连接件', en: 'J 130 Motor Side Connector N/A Nylon 1 PCS', code: '' },
+        { zh: '卷帘固定端连接件', en: 'J 130 Tube Side Connector N/A Nylon 1 PCS', code: '' },
+        { zh: '奥科电机支撑座', en: 'J 130 END CAP MOTOR HOLDER (电机支撑座) N/A Plastic 1 PCS', code: '' },
+        { zh: '下杆封头', en: 'J 130 Bottom Bar Seal Plug N/A Plastic 1 SET', code: '' },
+        { zh: '导轨封头（左右为一套）', en: 'J 130 Side Guide Seal Plug N/A Plastic 1 SET', code: '' },
+        { zh: '100锥形皇冠', en: 'J 130 100 Crown N/A Plastic 1 PCS', code: '' },
+        { zh: '70锥形圆轴', en: 'J 130 70 Tube N/A Plastic 1 PCS', code: '' },
+        { zh: '弹簧片', en: 'J 130 Zip Track Spring N/A Stainless Steel 1 PCS', code: '' },
+        { zh: '行程孔盖帽', en: 'Universal Hole Cap Black Rubber 1 PCS', code: '' },
+        { zh: '护线圈', en: 'Universal WIRE GROMMET Black Rubber 1 PCS', code: '' }
+      ],
+      'N120': [
+        { zh: 'WR120-120罩壳主体', en: 'BN120 Back Cover Black Aluminium 6.1 M', code: 'PF-BN120-BC-BK-AL-6.1' },
+        { zh: 'WR120-豪华罩壳盖型材', en: 'BN120 Front Cover Black Aluminium 6.1 M', code: 'PF-BN120-FC-BK-AL-6.1' },
+        { zh: '侧轨底封口', en: 'BN120 Side Guide Seal Plug Black Plastic 1 PCS', code: 'AC-BN120-SGSP-BK-PL-1' },
+        { zh: 'WR120-左端盖', en: 'BN120 Cover End Cap (L) Black Aluminium 1 PCS', code: 'AC-BN120-CECL-BK-AL-1' },
+        { zh: 'WR120-右端盖', en: 'BN120 Cover End Cap (R) Black Aluminium 1 PCS', code: 'AC-BN120-CECR-BK-AL-1' },
+        { zh: '20*20*640配重', en: 'BN UNIVERSAL Bottom Bar Square Weight Rod 20*20 N/A GI 0.64 M', code: 'AC-BNUN-SQR20-NA-GI-0.64' },
+        { zh: '3#双线防风卷帘专用拉链36MM（灰色）', en: 'BN UNIVERSAL ZIP 3#(LOOSE) Grey 1 M', code: 'AC-BNUN-ZIP3#-GY-1' },
+        { zh: 'φ6玻璃纤维棒', en: 'BN UNIVERSAL 6MM Fiberglass Rod N/A FIBER GLASS 6 M', code: 'AC-BNUN-FGR-NA-FG-6' },
+        { zh: '包装带', en: 'BN UNIVERSAL PACKING STRAP (11MM) N/A Plastic 50 M', code: 'AC-BNUN-PS-NA-PL-50' },
+        { zh: '弹簧端平衡器', en: 'BN120 SPRING BALANCER N/A Stainless Steel 1 PCS', code: 'AC-BN120-SB-NA-SS-1' },
+        { zh: '制尾端平衡器', en: 'BN120 END SIDE BALANCER N/A Stainless Steel 1 PCS', code: 'AC-BN120-ESB-NA-SS-1' },
+        { zh: '平衡轨道块', en: 'BN120 BALANCER BRACKET N/A Aluminium 1 PCS', code: 'AC-BN120-BBK-NA-AL-1' },
+        { zh: '固定底板', en: 'BN120 FIXED BASE PLATE N/A Stainless Steel 1 PCS', code: 'AC-BN120-FBP-NA-SS-1' },
+        { zh: '螺丝包', en: 'BN120 SCREW PACK N/A Stainless Steel 1 SET', code: 'AC-BN120-SCW-NA-SS-1' },
+        { zh: 'WT78N360-3.3L', en: 'BN78T SPRING 3.3L N/A Stainless Steel', code: 'AC-BN78-SPG33-NA-SS-1' },
+        { zh: 'WT78N415-3.8L', en: 'BN78T SPRING 3.8L N/A Stainless Steel 1 SET', code: 'AC-BN78-SPG38-NA-SS-1' },
+        { zh: '78双层槽管', en: 'BN78T 78 TUBE (DL) N/A Aluminium 6.1 M', code: 'TB-BN78-78T-NA-AL-6.1' },
+        { zh: '电机端平衡器组件', en: 'BN78T MOTOR SIDE BALANCER N/A Stainless Steel 1 PCS', code: 'AC-BN78-MSB-NA-SS-1' },
+        { zh: '63管金属芯转轮', en: 'BN63T Tube Motor Holder Grey Plastic 1 PCS', code: 'AC-BN63-TMH-GY-PL-1' },
+        { zh: '78管皇冠', en: 'BN78T 78 CROWN Grey Plastic 1 PCS', code: 'AC-BN78-78CN-GY-PL-1' },
+        { zh: '78管制尾盖', en: 'BN78T 78 TUBE END CAP Grey Plastic 1 PCS', code: 'AC-BN78-78TEC-GY-PL-1' },
+        { zh: '卷管面料补偿条-A', en: 'BN UNIVERSAL Fabric Compensation Strip - A N/A Aluminium 4 M', code: 'AC-BNUN-FCSA-NA-AL-4' },
+        { zh: '卷管面料补偿条-B', en: 'BN UNIVERSAL Fabric Compensation Strip - B N/A Aluminium 4 M', code: 'AC-BNUN-FCSB-NA-AL-4' },
+        { zh: '易拉下梁型材-B', en: 'BN UNIVERSAL Bottom Bar B Black Aluminium 6.1 M', code: 'PF-BNUN-BBB-BK-AL-6.1' },
+        { zh: '易拉下梁L封口', en: 'BN UNIVERSAL Bottom Bar Seal Plug (L) Black Plastic 1 PCS', code: 'AC-BNUN-BTSPL-BK-PL-1' },
+        { zh: '易拉下梁R封口', en: 'BN UNIVERSAL Bottom Bar Seal Plug (R) Black Plastic 1 PCS', code: 'AC-BNUN-BTSPR-BK-PL-1' },
+        { zh: '下梁配重防水塞', en: 'BN120 BOTTOM BAR B WATER PROOF PLUG N/A Plastic 1 PCS', code: 'AC-BN120-BTBBWRP-NA-PL-1' },
+        { zh: 'WR120-三组合侧轨扣合条', en: 'BN120 3PCS SIDE GUIDE CLIP BLACK Aluminium 6.1 M', code: 'PF-BN120-3SGC-BK-AL-6.1' },
+        { zh: 'WR120-三组合侧轨-型材', en: 'BN120 3PCS BACK SIDE GUIDE BLACK Aluminium 6.1 M', code: 'PF-BN120-3BSG-BK-AL-6.1' },
+        { zh: 'WR120-三组合侧轨盖-型材', en: 'BN120 3PCS FRONT SIDE GUIDE BLACK Aluminium 6.1 M', code: 'PF-BN120-3FSG-BK-AL-6.1' },
+        { zh: '重型拉链导轨', en: 'BN120 ZIP TRACK Grey Plastic 6.1 M', code: 'AC-BN120-ZT-GY-PL-6.1' },
+        { zh: 'EVA海绵胶垫50*4*6mm', en: 'BN UNIVERSAL SPONGE (50*6*4) Black 1 PCS', code: 'AC-BNUN-SPG50-BK-1' },
+        { zh: 'WR120-拉链导轨金属封口', en: 'BN120 ZIP TRACK PLUG N/A Aluminium 1 PCS', code: 'AC-BN120-ZTP-NA-AL-1' },
+        { zh: '下梁D型密封条(10mm)', en: 'BN UNIVERSAL BOTTOM BAR RUBBER D 10MM (200M) Black Rubber 1 ROLL', code: 'AC-BNUN-BBRD10200-BK-RB-1' },
+        { zh: '下梁密封条(20mm)', en: 'BN UNIVERSAL BOTTOM BAR RUBBER 20MM (100M) Black Rubber 1 ROLL', code: 'AC-BNUN-BBR20100-BK-RB-1' },
+        { zh: 'WR120C-63驳接管-型材', en: 'BN120 63 CONNECTING PIPE N/A Aluminium 6.1 M', code: 'TB-BN120-63CP-NA-AL-6.1' }
+      ],
+      'N110': [
+        { zh: 'WR110-115-罩壳', en: 'BN110 Back Cover Black Aluminium 6.1 M', code: 'PF-BN110-BC-BK-AL-6.1' },
+        { zh: 'WR110-115-罩壳盖', en: 'BN110 Front Cover Black Aluminium 6.1 M', code: 'PF-BN110-FC-BK-AL-6.1' },
+        { zh: '面料导向条', en: 'BN110 Fabric Guide Strip N/A Plastic 6 M', code: 'AC-BN110-FGS-NA-PL-6' },
+        { zh: 'WR110-115-左端盖', en: 'BN110 Cover End Cap (L) Black Aluminium 1 PCS', code: 'AC-BN110-CECL-BK-AL-1' },
+        { zh: 'WR110-115-右端盖', en: 'BN110 Cover End Cap (R) Black Aluminium 1 PCS', code: 'AC-BN110-CECR-BK-AL-1' },
+        { zh: 'WR100-弹簧端安装座', en: 'BN100 SPRING END BRACKET N/A 1 PCS', code: 'AC-BN100-SEB-NA-1' },
+        { zh: 'WR100-制尾端安装座', en: 'BN100 FIXED END BRACKET N/A 1 PCS', code: 'AC-BN100-FEB-NA-1' },
+        { zh: 'WR100-加强型拉链导轨', en: 'BN100 Zip Track Grey Plastic 6.1 M', code: 'AC-BN100-ZT-GY-PL-6.1' },
+        { zh: '小拉链导轨金属封口', en: 'BN100 Side Guide Seal Plug N/A Aluminium 1 SET', code: 'AC-BN100-SGSP-NA-AL-1' },
+        { zh: 'EVA海绵胶垫50*6*4mm', en: 'BN UNIVERSAL SPONGE (50*6*4) Black 1 PCS', code: 'AC-BNUN-SPG50-BK-1' },
+        { zh: 'ø6pvc棒', en: 'BN UNIVERSAL Small Tube (穿心条) Black Plastic 6 M', code: 'AC-BNUN-ST-BK-PL-6' },
+        { zh: '包装带', en: 'BN100 PACKING STRAP (11MM) N/A Plastic 50 M', code: 'AC-BN100-PS-NA-PL-50' },
+        { zh: '20*20*640配重', en: 'BN UNIVERSAL Bottom Bar Square Weight Rod 20*20 N/A GI 0.64 M', code: 'AC-BNUN-SQR20-NA-GI-0.64' },
+        { zh: '3#双线防风卷帘专用拉链36WM', en: 'BN UNIVERSAL ZIP 3#(LOOSE) Grey 1 M', code: 'AC-BNUN-ZIP3#-GY-1' },
+        { zh: 'VR100-侧轨消音胶条', en: 'BN100 SIDE GUIDE RUBBER N/A Rubber 6 M', code: 'AC-BN100-SGR-NA-RB-6' },
+        { zh: '螺丝包', en: 'BN110 SCREW PACK N/A Stainless Steel 1 SET', code: 'AC-BN110-SCW-NA-SS-1' },
+        { zh: 'WT63N280-2.0L', en: 'BN63T SPRING 2.0L N/A STEEL 1 SET', code: 'AC-BN63-SPG20-NA-ST-1' },
+        { zh: 'WT63N270-2.3L', en: 'BN63T SPRING 2.3L N/A STEEL 1 SET', code: 'AC-BN63-SPG23-NA-ST-1' },
+        { zh: 'WT63N225-2.6L', en: 'BN63T SPRING 2.6L N/A STEEL 1 SET', code: 'AC-BN63-SPG26-NA-ST-1' },
+        { zh: 'WT63N360-2.8L', en: 'BN63T SPRING 2.8L N/A STEEL 1 SET', code: 'AC-BN63-SPG28-NA-ST-1' },
+        { zh: 'WT63N360-3.3L', en: 'BN63T SPRING 3.3L N/A STEEL 1 SET', code: 'AC-BN63-SPG33-NA-ST-1' },
+        { zh: '63管金属芯转轮(灰色)', en: 'BN UNIVERSAL 63 Tube Motor Holder N/A Aluminium 1 PCS', code: 'AC-BNUN-63TMH-NA-AL-1' },
+        { zh: '45电机63管皇冠', en: 'BN UNIVERSAL 63 CROWN N/A Plastic 1 PCS', code: 'AC-BNUN-63CN-NA-PL-1' },
+        { zh: 'WR100-电机端方轴安装座', en: 'BN100 Motor Side End Cap Holder N/A Plastic 1 PCS', code: 'AC-BN100-ECH-NA-PL-1' },
+        { zh: '63厚槽管', en: 'BN UNIVERSAL 63 TUBE (SL) N/A Aluminium 6.1 M', code: 'TB-BNUN-63TSL-NA-AL-6.1' },
+        { zh: '63带圆轴尾盖', en: 'BN UNIVERSAL 63 TUBE END CAP N/A Plastic 1 PCS', code: 'AC-BNUN-63TEC-NA-PL-1' },
+        { zh: '卷管面料补偿条-B', en: 'BN UNIVERSAL Fabric Compensation Strip - B N/A Aluminium 4 M', code: 'AC-BNUN-FCSB-NA-AL-4' },
+        { zh: '易拉下梁型材-B', en: 'BN UNIVERSAL Bottom Bar B Black Aluminium 6.1 M', code: 'PF-BNUN-BBB-BK-AL-6.1' },
+        { zh: '易拉下梁L封口', en: 'BN UNIVERSAL Bottom Bar Seal Plug (L) Black Plastic 1 PCS', code: 'AC-BNUN-BTSPL-BK-PL-1' },
+        { zh: '易拉下梁R封口', en: 'BN UNIVERSAL Bottom Bar Seal Plug (R) Black Plastic 1 PCS', code: 'AC-BNUN-BTSPR-BK-PL-1' },
+        { zh: 'WR100-侧轨', en: 'BN100 Back Side Guide Black Aluminium 6.1 M', code: 'PF-BN100-BSG-BK-AL-6.1' },
+        { zh: 'WR100-侧轨盖', en: 'BN100 Front Side Guide Black Aluminium 6.1 M', code: 'PF-BN100-FSG-BK-AL-6.1' },
+        { zh: 'WR100-左侧轨底封口', en: 'PF-BN100-SGSPL-BK-PL-1', code: 'PF-BN100-SGSPL-BK-PL-1' },
+        { zh: 'WR100-右侧轨底封口', en: 'PF-BN100-SGSPR-BK-PL-1', code: 'PF-BN100-SGSPR-BK-PL-1' },
+        { zh: '下梁D型密封条', en: 'BN UNIVERSAL BOTTOM BAR RUBBER D 10MM (200M) Black Rubber 1 ROLL', code: 'AC-BNUN-BBRD10200-BK-RB-1' }
+      ]
+    };
+
+    const CATEGORIES = [
+      { key: 'ALL', label: 'All' }, { key: 'Profile', label: 'Profile' }, { key: 'Fabric', label: 'Fabric' },
+      { key: 'Tube', label: 'Tube' }, { key: 'Motor', label: 'Motor' }, { key: 'Accessories', label: 'Accessories' }, { key: 'LOW', label: 'Low Stock' }
+    ];
+
+    function loadJSON(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+    }
+    function loadSession() {
+      try {
+        const l = localStorage.getItem(STORAGE_KEY_SESSION);
+        if (l) return JSON.parse(l);
+        const s = sessionStorage.getItem(STORAGE_KEY_SESSION);
+        if (s) return JSON.parse(s);
+      } catch {}
+      return null;
+    }
+
+    let items = loadJSON(STORAGE_KEY_ITEMS, structuredClone(INITIAL_ITEMS));
+    let logs = loadJSON(STORAGE_KEY_LOGS, []);
+    let acl = loadJSON(STORAGE_KEY_ACL, structuredClone(DEFAULT_ACL));
+    let creds = loadJSON(STORAGE_KEY_CREDS, {});
+    let pendingRegs = loadJSON(STORAGE_KEY_PENDING, []);
+    let deviceAccounts = loadJSON(STORAGE_KEY_DEVICE_ACCOUNTS, []);
+    let session = loadSession();
+
+    let isGuest = false;
+    let activeView = 'hub';
+    let activeTab = 'inventory';
+    let activeCategory = 'ALL';
+    let searchQuery = '';
+    let selectedProfile = '105';
+    let profileSearchQuery = '';
+    let txTarget = { code: null, type: 'IN' };
+    let minTargetCode = null;
+    let lastRegWaText = '';
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      localStorage.setItem(STORAGE_KEY_ACL, JSON.stringify(acl));
+      localStorage.setItem(STORAGE_KEY_CREDS, JSON.stringify(creds));
+      localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify(pendingRegs));
+      localStorage.setItem(STORAGE_KEY_DEVICE_ACCOUNTS, JSON.stringify(deviceAccounts));
+    }
+    function saveSession(sess, persist) {
+      session = sess;
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      sessionStorage.removeItem(STORAGE_KEY_SESSION);
+      if (sess) (persist ? localStorage : sessionStorage).setItem(STORAGE_KEY_SESSION, JSON.stringify(sess));
+    }
+    function recordDeviceAccount(email, name) {
+      const norm = email.toLowerCase();
+      deviceAccounts = deviceAccounts.filter(a => a.email.toLowerCase() !== norm);
+      deviceAccounts.unshift({ email: norm, name: name || norm.split('@')[0], lastAt: nowISOShort() });
+      if (deviceAccounts.length > 5) deviceAccounts = deviceAccounts.slice(0, 5);
+      saveState();
+    }
+
+    async function hashPassword(password, salt) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}::${password}`));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function seedDefaultAdminCreds() {
+      for (const adminEmail of DEFAULT_ADMINS) {
+        if (!creds[adminEmail]) creds[adminEmail] = { salt: 'jinsora_salt_2026', hash: await hashPassword('Jinsora@2026', 'jinsora_salt_2026') };
+      }
+      saveState();
+    }
+
+    function isDefaultAdmin(email) { return Boolean(email && DEFAULT_ADMINS.has(email.toLowerCase())); }
+    function getAclEntry(email) { return email ? acl.find(e => e.email.toLowerCase() === email.toLowerCase()) || null : null; }
+    function getPermissions() {
+      if (isGuest || !session?.email) return { isAdmin: false, viewValue: false, viewAudit: false, manageAccess: false };
+      if (isDefaultAdmin(session.email)) return { isAdmin: true, viewValue: true, viewAudit: true, manageAccess: true };
+      const e = getAclEntry(session.email);
+      return e ? { isAdmin: false, viewValue: !!e.viewValue, viewAudit: !!e.viewAudit, manageAccess: !!e.manageAccess } : { isAdmin: false, viewValue: false, viewAudit: false, manageAccess: false };
+    }
+
+    function formatRM(n) { return 'RM ' + Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function nowISOShort() { const d = new Date(); return d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 8); }
+    function isToday(ts) { return ts.startsWith(new Date().toISOString().slice(0, 10)); }
+
+    function copyTextFallback(text, okTitle, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(okTitle, okMsg, 'success'); } catch { showToast('Copy Failed', 'Please copy manually.', 'alert'); }
+      ta.remove();
+    }
+
+    function showToast(title, message, variant = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = { info: 'bg-slate-800 border-amber-500/40 text-white', success: 'bg-emerald-700 border-emerald-500 text-white', alert: 'bg-rose-700 border-rose-500 text-white' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto animate-pop rounded-xl border shadow-xl px-4 py-3 text-xs ${colors[variant] || colors.info}`;
+      el.innerHTML = `<div class="font-extrabold text-sm">${title}</div><div class="opacity-95 mt-0.5 leading-snug">${message}</div>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 4200);
+    }
+
+    // ==================== AUTH ====================
+    function setAuthMode(mode) {
+      const cfg = { login: ['auth-tab-login', 'login-form'], activate: ['auth-tab-activate', 'activate-form'], register: ['auth-tab-register', 'register-form'] };
+      Object.entries(cfg).forEach(([k, [btn, form]]) => {
+        const active = k === mode;
+        document.getElementById(btn).className = active
+          ? 'py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+          : 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        document.getElementById(form).classList.toggle('hidden', !active);
+      });
+      document.getElementById('device-accounts-section').classList.toggle('hidden', mode === 'register' || !deviceAccounts.length);
+    }
+
+    function renderDeviceAccounts() {
+      const section = document.getElementById('device-accounts-section');
+      const list = document.getElementById('device-accounts-list');
+      if (!deviceAccounts.length) { section.classList.add('hidden'); list.innerHTML = ''; return; }
+      const isReg = !document.getElementById('register-form').classList.contains('hidden');
+      section.classList.toggle('hidden', isReg);
+      list.innerHTML = deviceAccounts.map((acc, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-700 hover:border-amber-400 bg-[#0b1120] transition">
+          <button type="button" data-fill-email="${acc.email}" class="flex-1 text-left min-w-0">
+            <div class="text-xs font-bold text-white truncate">${acc.name}</div>
+            <div class="text-[11px] font-mono text-slate-400 truncate">${acc.email}</div>
+          </button>
+          <button type="button" data-rm-device="${idx}" class="w-7 h-7 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 font-bold text-sm flex items-center justify-center shrink-0">×</button>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-fill-email]').forEach(btn => btn.addEventListener('click', () => {
+        setAuthMode('login'); document.getElementById('login-email').value = btn.dataset.fillEmail; document.getElementById('login-password').focus();
+      }));
+      list.querySelectorAll('[data-rm-device]').forEach(btn => btn.addEventListener('click', () => {
+        deviceAccounts.splice(Number(btn.dataset.rmDevice), 1); saveState(); renderDeviceAccounts();
+      }));
+    }
+
+    document.getElementById('btn-clear-device-accounts').addEventListener('click', () => { deviceAccounts = []; saveState(); renderDeviceAccounts(); });
+    document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('auth-tab-activate').addEventListener('click', () => setAuthMode('activate'));
+    document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
+
+    document.getElementById('btn-continue-guest').addEventListener('click', () => {
+      isGuest = true; session = null; activeView = 'tracking'; updateAuthAndView();
+      showToast('Guest Mode', 'Order Tracking & Warranty Lookup ready.', 'info');
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-password').value;
+      const keep = document.getElementById('keep-signed-in').checked;
+      const err = document.getElementById('login-error');
+      if (pendingRegs.some(r => r.email.toLowerCase() === email)) { err.textContent = 'Account is pending admin approval.'; err.classList.remove('hidden'); return; }
+      const entry = getAclEntry(email);
+      if (!entry) { err.textContent = 'Email is not whitelisted. Please register first.'; err.classList.remove('hidden'); return; }
+      const stored = creds[email];
+      if (!stored) { err.textContent = 'Account not activated yet. Switch to Activate tab.'; err.classList.remove('hidden'); return; }
+      if (await hashPassword(pw, stored.salt) !== stored.hash) { err.textContent = 'Invalid password.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden'); isGuest = false;
+      recordDeviceAccount(email, entry.name);
+      saveSession({ email, name: entry.name, branch: entry.branch || 'HQ Cheras', role: entry.role || 'Staff', loggedAt: nowISOShort() }, keep);
+      activeView = 'hub'; updateAuthAndView(); showToast('Signed In', entry.name, 'success');
+    });
+
+    document.getElementById('activate-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('activate-email').value.trim().toLowerCase();
+      const pw = document.getElementById('activate-password').value;
+      const err = document.getElementById('activate-error');
+      const entry = getAclEntry(email);
+      if (!entry) { err.textContent = 'Only whitelisted emails may activate.'; err.classList.remove('hidden'); return; }
+      if (creds[email]) { err.textContent = 'Already activated. Please log in.'; err.classList.remove('hidden'); return; }
+      const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+      creds[email] = { salt, hash: await hashPassword(pw, salt) }; saveState();
+      isGuest = false; recordDeviceAccount(email, entry.name);
+      saveSession({ email, name: entry.name, branch: entry.branch || 'HQ Cheras', role: entry.role || 'Staff', loggedAt: nowISOShort() }, true);
+      err.classList.add('hidden'); activeView = 'hub'; updateAuthAndView(); showToast('Activated', email, 'success');
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const branch = document.getElementById('reg-branch').value;
+      const role = document.getElementById('reg-role').value;
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const pw = document.getElementById('reg-password').value;
+      const err = document.getElementById('register-error');
+      if (!branch) { err.textContent = 'Please select a branch.'; err.classList.remove('hidden'); return; }
+      if (getAclEntry(email) || pendingRegs.some(r => r.email.toLowerCase() === email)) { err.textContent = 'Email already exists or pending approval.'; err.classList.remove('hidden'); return; }
+      const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+      const pwHash = await hashPassword(pw, salt);
+      const submittedAt = nowISOShort();
+      pendingRegs.unshift({ name, branch, role, email, salt, pwHash, submittedAt }); saveState();
+      err.classList.add('hidden'); e.target.reset();
+      lastRegWaText = `【JINSORA Portal 注册审批】\n姓名: ${name}\n分店: ${branch}\n职位: ${role}\n邮箱: ${email}\n时间: ${submittedAt}`;
+      document.getElementById('register-wa-summary').textContent = `${name} (${branch} · ${role} · ${email})`;
+      document.getElementById('register-wa-link').href = `https://wa.me/?text=${encodeURIComponent(lastRegWaText)}`;
+      document.getElementById('register-wa-box').classList.remove('hidden');
+      showToast('Submitted', 'Pending boss/secretary approval.', 'info');
+    });
+
+    document.getElementById('btn-copy-reg-wa').addEventListener('click', () => {
+      if (lastRegWaText) copyTextFallback(lastRegWaText, 'Copied', 'WhatsApp message copied.');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      isGuest = false; saveSession(null, false); activeView = 'hub';
+      document.getElementById('login-password').value = ''; updateAuthAndView();
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      if (!getPermissions().isAdmin) return;
+      items = structuredClone(INITIAL_ITEMS); logs = []; saveState(); renderAllStock();
+      showToast('Demo Reset', 'Restored 20 sample SKUs.', 'info');
+    });
+
+    // ==================== NAVIGATION ====================
+    function openView(view) {
+      if (isGuest && view !== 'tracking') view = 'tracking';
+      const perms = getPermissions();
+      if ((view === 'blueprint' || view === 'approvals') && !perms.isAdmin) view = 'hub';
+      activeView = view;
+
+      ['hub', 'tracking', 'calculator', 'profile', 'stock', 'blueprint', 'approvals'].forEach(v => {
+        document.getElementById(v === 'hub' ? 'view-hub' : `part-${v}`).classList.toggle('hidden', activeView !== v);
+      });
+
+      document.getElementById('stock-subnav').classList.toggle('hidden', activeView !== 'stock');
+      document.getElementById('btn-back-hub').classList.toggle('hidden', activeView === 'hub' || isGuest);
+
+      const titles = {
+        hub: ['JINSORA PORTAL', 'Executive Dark Slate Hub'],
+        tracking: ['ORDER TRACKING', 'Public & Warranty Lookup'],
+        calculator: ['CALCULATOR', 'Zip Blind Sizing & Quotation'],
+        profile: ['PROFILE CHECKER', '6 Profiles · Complete Parts Lists'],
+        stock: ['SMART STOCK V5.1', 'Zip Blind Inventory Control'],
+        blueprint: ['SYSTEM BLUEPRINT', 'Admin-Only Roadmap'],
+        approvals: ['REGISTRATIONS', 'Admin-Only Approval Queue']
+      };
+      const [t, s] = titles[activeView] || titles.hub;
+      document.getElementById('header-title').textContent = t;
+      document.getElementById('header-subtitle').textContent = s;
+
+      if (activeView === 'profile') renderProfileChecker();
+      if (activeView === 'stock') { switchTab(activeTab); renderAllStock(); }
+      if (activeView === 'blueprint') {
+        document.getElementById('blueprint-locked').classList.toggle('hidden', perms.isAdmin);
+        document.getElementById('blueprint-content').classList.toggle('hidden', !perms.isAdmin);
+      }
+      if (activeView === 'approvals') {
+        document.getElementById('approvals-locked').classList.toggle('hidden', perms.isAdmin);
+        document.getElementById('approvals-content').classList.toggle('hidden', !perms.isAdmin);
+        renderApprovals();
+      }
+    }
+
+    function switchTab(target) {
+      const perms = getPermissions();
+      if (target === 'logs' && !perms.viewAudit) target = 'inventory';
+      if (target === 'access' && !perms.manageAccess) target = 'inventory';
+      activeTab = target;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const sel = btn.dataset.tab === activeTab;
+        const isAcc = btn.dataset.tab === 'access';
+        btn.className = sel
+          ? 'tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-amber-400 text-amber-400 transition flex items-center gap-1.5'
+          : `tab-btn whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent ${isAcc ? 'text-amber-300 hover:text-amber-200' : 'text-slate-300 hover:text-white'} transition flex items-center gap-1.5`;
+      });
+      ['inventory', 'alerts', 'logs', 'access'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== activeTab));
+      document.getElementById('logs-locked').classList.toggle('hidden', perms.viewAudit);
+      document.getElementById('logs-content').classList.toggle('hidden', !perms.viewAudit);
+      document.getElementById('access-locked').classList.toggle('hidden', perms.manageAccess);
+      document.getElementById('access-content').classList.toggle('hidden', !perms.manageAccess);
+    }
+
+    function updateAuthAndView() {
+      const overlay = document.getElementById('login-overlay');
+      const label = document.getElementById('current-operator-label');
+      const badge = document.getElementById('role-badge');
+      const dot = document.getElementById('status-dot');
+      const logoutLabel = document.getElementById('logout-btn-label');
+      const perms = getPermissions();
+
+      if (isGuest) {
+        overlay.classList.add('hidden');
+        label.textContent = 'Guest Visitor';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        badge.textContent = 'GUEST';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
+        document.getElementById('hub-greeting').textContent = 'Welcome, Guest';
+        document.getElementById('hub-branch-badge').textContent = 'Public Access';
+        document.getElementById('hub-role-badge').textContent = 'Guest';
+        logoutLabel.innerHTML = '<span class="zh-text">返回登录</span><span class="en-text"> / Sign In</span><span class="my-text">ဝင်ရောက်ရန်</span>';
+      } else if (session?.email) {
+        overlay.classList.add('hidden');
+        label.textContent = `${session.name} · ${session.email}`;
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('hub-greeting').textContent = `Welcome, ${session.name}`;
+        document.getElementById('hub-branch-badge').textContent = session.branch || 'HQ Cheras';
+        document.getElementById('hub-role-badge').textContent = session.role || 'Staff';
+        badge.textContent = perms.isAdmin ? 'ADMIN' : (perms.manageAccess || perms.viewValue ? 'AUTH' : 'STAFF');
+        badge.className = perms.isAdmin
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        logoutLabel.innerHTML = '<span class="zh-text">切换账号</span><span class="en-text"> / Logout</span><span class="my-text">အကောင့်ပြောင်းရန်</span>';
+      } else {
+        overlay.classList.remove('hidden');
+        label.textContent = 'Not signed in';
+        renderDeviceAccounts();
+      }
+
+      document.getElementById('hub-admin-section').classList.toggle('hidden', !perms.isAdmin);
+      document.getElementById('btn-reset-demo').classList.toggle('hidden', !perms.isAdmin);
+      document.getElementById('nav-tab-logs').classList.toggle('hidden', !perms.viewAudit);
+      document.getElementById('nav-tab-access').classList.toggle('hidden', !perms.manageAccess);
+      document.getElementById('kpi-value-card').classList.toggle('hidden', !perms.viewValue);
+      document.getElementById('kpi-grid').className = perms.viewValue ? 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4' : 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4';
+      openView(activeView);
+    }
+
+    document.getElementById('btn-back-hub').addEventListener('click', () => openView('hub'));
+    document.querySelectorAll('[data-open-part]').forEach(btn => btn.addEventListener('click', () => openView(btn.dataset.openPart)));
+    document.querySelectorAll('[data-coming-soon]').forEach(btn => btn.addEventListener('click', () => showToast('Coming Soon', `${btn.dataset.comingSoon} will be added in Phase 2.`, 'info')));
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); switchTab(e.currentTarget.dataset.tab); }));
+
+    // Global Hub Search
+    document.getElementById('hub-global-search').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.hub-card').forEach(card => {
+        const hay = (card.dataset.search || '') + ' ' + card.textContent.toLowerCase();
+        card.classList.toggle('hidden', q !== '' && !hay.includes(q));
+      });
+    });
+
+    // ==================== COMPLETE 6-PROFILE CHECKER ====================
+    function renderProfilePills() {
+      const el = document.getElementById('profile-pills');
+      const keys = Object.keys(PROFILE_DATA);
+      el.innerHTML = keys.map(k => {
+        const active = k === selectedProfile;
+        return `<button type="button" data-p="${k}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400 shadow' : 'bg-[#0b1120] text-slate-300 border-slate-700 hover:border-amber-400/60 hover:text-white'}">${k} <span class="opacity-70 text-[11px] font-mono">(${PROFILE_DATA[k].length})</span></button>`;
+      }).join('');
+      el.querySelectorAll('[data-p]').forEach(btn => btn.addEventListener('click', () => {
+        selectedProfile = btn.dataset.p; renderProfileChecker();
+      }));
+    }
+
+    function renderProfileChecker() {
+      renderProfilePills();
+      const rows = PROFILE_DATA[selectedProfile] || [];
+      const q = profileSearchQuery.trim().toLowerCase();
+      const filtered = rows.map((r, i) => ({ ...r, idx: i + 1 })).filter(r =>
+        !q || r.zh.toLowerCase().includes(q) || r.en.toLowerCase().includes(q) || (r.code || '').toLowerCase().includes(q)
+      );
+      document.getElementById('profile-table-title').textContent = `PROFILE ${selectedProfile}`;
+      document.getElementById('profile-table-count').textContent = `${filtered.length} / ${rows.length} items`;
+      const tbody = document.getElementById('profile-tbody');
+      const empty = document.getElementById('profile-empty');
+      if (!filtered.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-mono text-xs text-slate-500">${r.idx}</td>
+          <td class="px-4 py-3 font-semibold text-white whitespace-nowrap">${r.zh}</td>
+          <td class="px-4 py-3 text-slate-300">${r.en}</td>
+          <td class="px-4 py-3 font-mono text-xs ${r.code ? 'text-amber-300 font-bold' : 'text-slate-600'} whitespace-nowrap">${r.code || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('profile-search-input').addEventListener('input', (e) => {
+      profileSearchQuery = e.target.value; renderProfileChecker();
+    });
+
+    document.getElementById('btn-copy-profile-set').addEventListener('click', () => {
+      const rows = PROFILE_DATA[selectedProfile] || [];
+      const lines = [`【JINSORA Profile Checker · ${selectedProfile} (${rows.length} items)】`];
+      rows.forEach((r, i) => lines.push(`${i + 1}. ${r.zh} | ${r.en}${r.code ? ` | ${r.code}` : ''}`));
+      copyTextFallback(lines.join('\n'), 'Copied Full Set List', `Profile ${selectedProfile} (${rows.length} items) copied.`);
+    });
+
+    // ==================== ORDER TRACKING ====================
+    document.getElementById('tracking-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('tracking-input').value.trim().toUpperCase();
+      const box = document.getElementById('tracking-result');
+      const found = DEMO_ORDERS[q];
+      box.classList.remove('hidden');
+      if (!found) {
+        box.innerHTML = `<div class="text-center text-rose-400 text-sm font-bold">No record found for "${q}". Try PMO-2026-105 or PMO-2026-135.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div><div class="text-xs font-mono text-amber-400 font-bold">TRACKING / PMO NO.</div><div class="text-2xl font-extrabold text-white mt-0.5">${q}</div></div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">${found.status}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 text-xs">
+          <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-800"><div class="text-slate-400">Profile</div><div class="text-white font-bold mt-1">${found.profile}</div></div>
+          <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-800"><div class="text-slate-400">PO Date</div><div class="text-white font-mono font-bold mt-1">${found.poDate}</div></div>
+          <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-800"><div class="text-slate-400">PMO Date</div><div class="text-white font-mono font-bold mt-1">${found.pmoDate}</div></div>
+          <div class="bg-[#0b1120] p-3 rounded-xl border border-slate-800"><div class="text-slate-400">Warranty</div><div class="text-amber-300 font-bold mt-1">${found.warranty}</div></div>
+        </div>
+      `;
+    });
+
+    // ==================== STOCK RENDERERS ====================
+    function renderKPIs() {
+      const perms = getPermissions();
+      document.getElementById('kpi-total-skus').textContent = items.length;
+      if (perms.viewValue) document.getElementById('kpi-total-value').textContent = formatRM(items.reduce((a, i) => a + i.qty * i.cost, 0));
+      const lowCount = items.filter(i => i.qty <= i.min).length;
+      document.getElementById('kpi-low-stock').textContent = lowCount;
+      document.getElementById('kpi-today-tx').textContent = logs.filter(l => isToday(l.timestamp)).length;
+      document.getElementById('tab-alert-count').textContent = lowCount;
+      document.getElementById('kpi-alert-pill').style.display = lowCount > 0 ? 'inline-block' : 'none';
+    }
+
+    function renderCategoryPills() {
+      const el = document.getElementById('category-pills');
+      el.innerHTML = CATEGORIES.map(c => {
+        const active = activeCategory === c.key;
+        const cls = c.key === 'LOW'
+          ? (active ? 'bg-rose-600 text-white border-rose-500' : 'bg-rose-500/10 text-rose-300 border-rose-500/30 hover:bg-rose-500/20')
+          : (active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white');
+        return `<button type="button" data-cat="${c.key}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${cls}">${c.label}</button>`;
+      }).join('');
+      el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { activeCategory = btn.dataset.cat; renderCategoryPills(); renderInventory(); }));
+    }
+
+    function renderInventory() {
+      const perms = getPermissions();
+      const grid = document.getElementById('inventory-grid');
+      const empty = document.getElementById('inventory-empty');
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = items.filter(it => {
+        const matchCat = activeCategory === 'ALL' ? true : activeCategory === 'LOW' ? it.qty <= it.min : it.category === activeCategory;
+        const matchQ = !q || it.code.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q) || it.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      if (!filtered.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(it => {
+        const low = it.qty <= it.min;
+        const pct = it.min > 0 ? Math.min(100, Math.round((it.qty / (it.min * 2)) * 100)) : 100;
+        return `
+          <div class="bg-[#131c2e] rounded-2xl border ${low ? 'border-rose-500/50' : 'border-slate-700/80'} p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div><span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300 mb-1">${it.category}</span><div class="font-mono text-sm font-extrabold text-white break-all">${it.code}</div></div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold ${low ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">${low ? 'LOW' : 'OK'}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">${it.desc}</p>
+              <div class="mt-3 bg-[#0b1120] rounded-xl p-2.5 border border-slate-800">
+                <div class="flex items-end justify-between">
+                  <div><div class="text-[10px] text-slate-500 font-semibold">Qty</div><div class="text-2xl font-extrabold ${low ? 'text-rose-400' : 'text-white'} leading-none mt-0.5">${it.qty}</div></div>
+                  <div class="text-right">
+                    <button type="button" data-edit-min="${it.code}" class="text-[11px] font-semibold text-amber-400 hover:underline">Min: ${it.min} ✎</button>
+                    ${perms.viewValue ? `<div class="text-[11px] text-slate-400 font-mono mt-0.5">${formatRM(it.cost)}/u</div>` : ''}
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 mt-2 overflow-hidden"><div class="h-full rounded-full ${low ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${pct}%"></div></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-tx-type="IN" data-code="${it.code}" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition">＋ IN</button>
+              <button type="button" data-tx-type="OUT" data-code="${it.code}" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-extrabold transition">－ OUT</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('[data-tx-type]').forEach(btn => btn.addEventListener('click', () => openTxModal(btn.dataset.code, btn.dataset.txType)));
+      grid.querySelectorAll('[data-edit-min]').forEach(btn => btn.addEventListener('click', () => openMinModal(btn.dataset.editMin)));
+    }
+
+    function renderAlerts() {
+      const list = document.getElementById('alerts-list'), empty = document.getElementById('alerts-empty');
+      const lows = items.filter(it => it.qty <= it.min);
+      if (!lows.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      list.innerHTML = lows.map(it => {
+        const suggest = Math.max(it.min * 2 - it.qty, it.min);
+        return `<div class="bg-[#131c2e] rounded-2xl border border-rose-500/40 p-4 flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-mono text-sm font-extrabold text-white truncate">${it.code}</div><p class="text-xs text-slate-400 mt-1 truncate">${it.desc}</p><div class="mt-2 flex gap-3 text-xs font-semibold"><span class="text-rose-400">Qty: ${it.qty}</span><span class="text-slate-400">Min: ${it.min}</span><span class="text-emerald-400">Suggest: +${suggest}</span></div></div><button type="button" data-restock-code="${it.code}" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">＋ Restock</button></div>`;
+      }).join('');
+      list.querySelectorAll('[data-restock-code]').forEach(btn => btn.addEventListener('click', () => openTxModal(btn.dataset.restockCode, 'IN')));
+    }
+
+    function renderLogs() {
+      if (!getPermissions().viewAudit) return;
+      const tbody = document.getElementById('logs-tbody'), empty = document.getElementById('logs-empty');
+      if (!logs.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = logs.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-mono text-xs text-slate-400 whitespace-nowrap">${l.timestamp}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300">${l.action}</span></td><td class="px-4 py-3 font-mono text-xs font-bold text-white whitespace-nowrap">${l.code}</td><td class="px-4 py-3 font-mono text-xs font-bold ${l.change.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">${l.change}</td><td class="px-4 py-3 font-mono text-xs text-slate-300 whitespace-nowrap">${l.ref || '-'}</td><td class="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">${l.operator}</td><td class="px-4 py-3 text-xs text-slate-400">${l.remark || '-'}</td></tr>`).join('');
+    }
+
+    function renderAccessTable() {
+      if (!getPermissions().manageAccess) return;
+      const tbody = document.getElementById('access-tbody'), flags = ['viewValue', 'viewAudit', 'manageAccess'];
+      tbody.innerHTML = acl.map((entry, idx) => {
+        const adminLock = isDefaultAdmin(entry.email), activated = Boolean(creds[entry.email.toLowerCase()]);
+        return `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3"><div class="font-mono text-xs font-bold text-white">${entry.email}</div><div class="text-[11px] text-slate-400">${entry.name || '-'}</div></td><td class="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">${entry.branch || 'HQ Cheras'} · ${entry.role || 'Staff'}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${activated ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${activated ? 'Active' : 'Pending'}</span></td>${flags.map(f => `<td class="px-4 py-3 text-center"><input type="checkbox" data-acl-idx="${idx}" data-flag="${f}" ${entry[f] ? 'checked' : ''} ${adminLock ? 'disabled' : ''} class="w-4 h-4 accent-amber-500 cursor-pointer" /></td>`).join('')}<td class="px-4 py-3 text-right">${adminLock ? '<span class="text-[11px] text-slate-500">Admin</span>' : `<button type="button" data-remove-wl="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Remove</button>`}</td></tr>`;
+      }).join('');
+      tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', () => {
+        const i = Number(cb.dataset.aclIdx), flag = cb.dataset.flag;
+        acl[i][flag] = cb.checked; saveState(); renderAccessTable(); showToast('Updated', `${acl[i].email} · ${flag}`, 'info');
+      }));
+      tbody.querySelectorAll('[data-remove-wl]').forEach(btn => btn.addEventListener('click', () => {
+        acl.splice(Number(btn.dataset.removeWl), 1); saveState(); renderAccessTable();
+      }));
+    }
+
+    function renderApprovals() {
+      if (!getPermissions().isAdmin) return;
+      const pt = document.getElementById('pending-tbody'), pe = document.getElementById('pending-empty');
+      document.getElementById('pending-count-label').textContent = pendingRegs.length;
+      if (!pendingRegs.length) { pt.innerHTML = ''; pe.classList.remove('hidden'); } else {
+        pe.classList.add('hidden');
+        pt.innerHTML = pendingRegs.map((r, i) => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-mono text-xs text-slate-400">${r.submittedAt}</td><td class="px-4 py-3 font-bold text-white">${r.name}</td><td class="px-4 py-3 text-slate-300">${r.branch}</td><td class="px-4 py-3 text-sky-300 font-bold">${r.role}</td><td class="px-4 py-3 font-mono text-xs text-slate-300">${r.email}</td><td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap"><button type="button" data-approve-idx="${i}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Approve</button><button type="button" data-reject-idx="${i}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Reject</button></td></tr>`).join('');
+        pt.querySelectorAll('[data-approve-idx]').forEach(btn => btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.approveIdx), r = pendingRegs[i];
+          acl.push({ email: r.email, name: r.name, branch: r.branch, role: r.role, viewValue: false, viewAudit: false, manageAccess: false });
+          creds[r.email.toLowerCase()] = { salt: r.salt, hash: r.pwHash };
+          pendingRegs.splice(i, 1); saveState(); renderApprovals(); showToast('Approved', r.email, 'success');
+        }));
+        pt.querySelectorAll('[data-reject-idx]').forEach(btn => btn.addEventListener('click', () => {
+          pendingRegs.splice(Number(btn.dataset.rejectIdx), 1); saveState(); renderApprovals(); showToast('Rejected', 'Removed from queue.', 'info');
+        }));
+      }
+      document.getElementById('approved-count-label').textContent = acl.length;
+      document.getElementById('approved-tbody').innerHTML = acl.map(u => `<tr><td class="px-4 py-2.5 font-semibold text-white">${u.name}</td><td class="px-4 py-2.5 text-slate-300">${u.branch || 'HQ Cheras'}</td><td class="px-4 py-2.5 text-slate-300">${u.role || 'Staff'}</td><td class="px-4 py-2.5 font-mono text-xs text-slate-400">${u.email}</td></tr>`).join('');
+    }
+
+    function renderAllStock() { renderKPIs(); renderCategoryPills(); renderInventory(); renderAlerts(); renderLogs(); renderAccessTable(); }
+
+    // ==================== MODALS ====================
+    function openTxModal(code, type) {
+      const item = items.find(i => i.code === code); if (!item) return;
+      txTarget = { code, type };
+      document.getElementById('tx-modal-header').className = type === 'IN' ? 'px-5 py-4 text-white flex items-center justify-between bg-emerald-600' : 'px-5 py-4 text-white flex items-center justify-between bg-slate-800';
+      document.getElementById('tx-modal-title').textContent = type === 'IN' ? '+ Stock IN' : '- Stock OUT';
+      document.getElementById('tx-submit-btn').className = type === 'IN' ? 'flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold' : 'flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold';
+      document.getElementById('tx-modal-code').textContent = item.code;
+      document.getElementById('tx-modal-desc').textContent = item.desc;
+      document.getElementById('tx-modal-current').textContent = item.qty;
+      document.getElementById('tx-qty').value = 1; document.getElementById('tx-ref').value = ''; document.getElementById('tx-remark').value = '';
+      document.getElementById('tx-modal').classList.remove('hidden');
+    }
+    function openMinModal(code) {
+      const item = items.find(i => i.code === code); if (!item) return;
+      minTargetCode = code; document.getElementById('min-modal-code').textContent = item.code;
+      document.getElementById('min-qty-input').value = item.min;
+      document.getElementById('min-modal').classList.remove('hidden');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.closeModal).classList.add('hidden')));
+    document.querySelectorAll('[data-quick-qty]').forEach(b => b.addEventListener('click', () => {
+      const inp = document.getElementById('tx-qty'); inp.value = Math.max(1, Number(inp.value || 0) + Number(b.dataset.quickQty));
+    }));
+
+    document.getElementById('tx-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = items.find(i => i.code === txTarget.code); if (!item) return;
+      const qty = Math.max(1, Number(document.getElementById('tx-qty').value || 1));
+      item.qty = txTarget.type === 'IN' ? item.qty + qty : Math.max(0, item.qty - qty);
+      logs.unshift({ timestamp: nowISOShort(), action: txTarget.type, code: item.code, change: txTarget.type === 'IN' ? `+${qty}` : `-${qty}`, ref: document.getElementById('tx-ref').value.trim(), operator: session?.email || 'unknown', remark: document.getElementById('tx-remark').value.trim() });
+      saveState(); document.getElementById('tx-modal').classList.add('hidden'); renderAllStock();
+      showToast(item.qty <= item.min ? 'LOW STOCK ALERT' : 'Updated', `${item.code}: Qty ${item.qty}`, item.qty <= item.min ? 'alert' : 'success');
+    });
+
+    document.getElementById('min-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = items.find(i => i.code === minTargetCode); if (!item) return;
+      item.min = Math.max(0, Number(document.getElementById('min-qty-input').value || 0));
+      saveState(); document.getElementById('min-modal').classList.add('hidden'); renderAllStock();
+      showToast('Min Stock Updated', `${item.code}: Min ${item.min}`, 'info');
+    });
+
+    document.getElementById('btn-open-add-item').addEventListener('click', () => document.getElementById('add-item-modal').classList.remove('hidden'));
+    document.getElementById('add-item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('new-code').value.trim().toUpperCase();
+      if (items.some(i => i.code === code)) { showToast('Exists', `${code} already exists.`, 'alert'); return; }
+      items.unshift({ code, desc: document.getElementById('new-desc').value.trim(), category: document.getElementById('new-cat').value, cost: Math.max(0, Number(document.getElementById('new-cost').value || 0)), qty: Math.max(0, Number(document.getElementById('new-qty').value || 0)), min: Math.max(0, Number(document.getElementById('new-min').value || 0)) });
+      saveState(); e.target.reset(); document.getElementById('add-item-modal').classList.add('hidden'); renderAllStock(); showToast('SKU Added', code, 'success');
+    });
+
+    document.getElementById('btn-open-import').addEventListener('click', () => document.getElementById('import-modal').classList.remove('hidden'));
+    document.getElementById('import-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('import-textarea').value.trim();
+      if (!raw) return;
+      let added = 0, updated = 0;
+      raw.split(/\r?\n/).forEach(line => {
+        const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (parts.length < 2) return;
+        const code = parts[0].trim().toUpperCase();
+        if (!code || code === 'CODE' || code === 'STOCK CODE') return;
+        const desc = (parts[1] || code).trim();
+        const category = (parts[2] || 'Profile').trim();
+        const qty = Math.max(0, Number(parts[3] || 0));
+        const min = Math.max(0, Number(parts[4] || 5));
+        const cost = Math.max(0, Number(parts[5] || 0));
+        const ex = items.find(i => i.code === code);
+        if (ex) { ex.desc = desc; ex.category = category; ex.qty = qty; ex.min = min; ex.cost = cost; updated++; }
+        else { items.push({ code, desc, category, qty, min, cost }); added++; }
+      });
+      saveState(); document.getElementById('import-modal').classList.add('hidden'); document.getElementById('import-textarea').value = '';
+      renderAllStock(); showToast('Import Complete', `Added ${added}, updated ${updated} SKUs.`, 'success');
+    });
+
+    document.getElementById('add-whitelist-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('wl-email').value.trim().toLowerCase();
+      const name = document.getElementById('wl-name').value.trim() || email.split('@')[0];
+      if (acl.some(x => x.email.toLowerCase() === email)) return;
+      acl.push({ email, name, branch: 'HQ Cheras', role: 'Staff', viewValue: false, viewAudit: false, manageAccess: false });
+      saveState(); e.target.reset(); renderAccessTable(); showToast('Added', email, 'success');
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => { searchQuery = e.target.value; renderInventory(); });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.lang;
+        document.body.setAttribute('data-lang-mode', mode);
+        document.querySelectorAll('.lang-btn').forEach(b => {
+          b.className = b.dataset.lang === mode
+            ? 'lang-btn px-2 py-1 rounded-md font-bold bg-amber-500 text-slate-950'
+            : 'lang-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white';
+        });
+      });
+    });
+
+    document.getElementById('btn-copy-restock').addEventListener('click', () => {
+      const lows = items.filter(it => it.qty <= it.min);
+      if (!lows.length) { showToast('OK', 'No low-stock items.', 'info'); return; }
+      copyTextFallback(lows.map((it, i) => `${i + 1}. ${it.code} | Qty:${it.qty} / Min:${it.min}`).join('\n'), 'Copied', `${lows.length} items copied.`);
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (!logs.length) { showToast('Empty', 'No logs to export.', 'info'); return; }
+      const rows = [['Timestamp', 'Action', 'Code', 'Qty', 'Ref', 'Operator', 'Remark'], ...logs.map(l => [l.timestamp, l.action, l.code, l.change, l.ref || '', l.operator, l.remark || ''])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `jinsora_audit_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    });
+
+    (async function boot() {
+      await seedDefaultAdminCreds();
+      renderDeviceAccounts();
+      updateAuthAndView();
+    })();
+  </script>
+</body>
+</html>
